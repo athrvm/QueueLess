@@ -7,10 +7,10 @@ const { supportsTransactions } = require('../config/db');
 const tokenLabel = entry => entry.tokenPrefix + String(entry.tokenNumber).padStart(3, '0');
 
 function present(entry) {
-  const { _id, queue, organisation, tokenNumber, status, joinedAt, calledAt, completedAt, cancelledAt } = entry;
+  const { _id, queue, organisation, tokenNumber, status, joinedAt, calledAt, completedAt, skippedAt, cancelledAt } = entry;
   return {
     id: _id, queue, organisation, tokenNumber, token: tokenLabel(entry), status,
-    joinedAt, calledAt, completedAt, cancelledAt,
+    joinedAt, calledAt, completedAt, skippedAt, cancelledAt,
   };
 }
 
@@ -107,4 +107,4 @@ async function cancel(filter) {
   return { outcome: await QueueEntry.exists(filter) ? 'invalidState' : 'missing' };
 }
 
-module.exports = { discover, join, detail, history, cancel };
+module.exports = { discover, join, detail, history, cancel, present, tokenLabel };

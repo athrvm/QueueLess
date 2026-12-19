@@ -3,7 +3,8 @@ const { queueId, pagination } = require('../validators/queue.validator');
 
 function serialise(queue) {
   const { _id, organisation, name, description, prefix, status, nextTokenNumber, createdAt, updatedAt } = queue;
-  return { id: _id, organisation, name, description, prefix, status, nextTokenNumber, createdAt, updatedAt };
+  return { id: _id, organisation, name, description, prefix, status, nextTokenNumber, createdAt, updatedAt,
+    staffIds: queue.assignedStaff ?? [] };
 }
 
 function respond(res, status, message, queue) {
