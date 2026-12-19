@@ -50,6 +50,7 @@ function entryRoutes(config) {
   router.post('/queues/:id/join', customer, parseId, validateWrite, async (req, res) => {
     const result = await entries.join(req.resourceId, req.user.id);
     if (result.outcome !== 'created') return fail(res, ...joinFailures[result.outcome]);
+    res.app.locals.realtime?.queueChanged(result.entry.queue, 'joined', result.entry.id);
     success(res, 201, 'Queue joined', { entry: result.entry });
   });
 
@@ -69,6 +70,7 @@ function entryRoutes(config) {
     const result = await entries.cancel({ _id: req.resourceId, customer: req.user.id });
     if (result.outcome === 'missing') return fail(res, 404, 'Entry not found');
     if (result.outcome === 'invalidState') return fail(res, 409, 'Only waiting entries can be cancelled');
+    res.app.locals.realtime?.queueChanged(result.entry.queue, 'cancelled', result.entry.id);
     success(res, 200, 'Queue entry cancelled', { entry: result.entry });
   });
 

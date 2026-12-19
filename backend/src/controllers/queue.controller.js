@@ -20,6 +20,7 @@ function prefixConflict(res, error) {
 async function create(req, res) {
   try {
     const queue = await Queue.create({ ...req.body, organisation: req.user.organisation });
+    res.app.locals.realtime?.queueChanged(queue.id, 'created');
     respond(res, 201, 'Queue created', queue);
   } catch (error) {
     prefixConflict(res, error);
@@ -55,6 +56,7 @@ async function get(req, res) {
 async function update(req, res) {
   try {
     const queue = await Queue.findOneAndUpdate(req.queueFilter, { $set: req.body }, { returnDocument: 'after', runValidators: true });
+    if (queue) res.app.locals.realtime?.queueChanged(queue.id, 'updated');
     respond(res, 200, 'Queue updated', queue);
   } catch (error) {
     prefixConflict(res, error);
@@ -70,6 +72,7 @@ async function updateStatus(req, res) {
   if (!queue && await Queue.exists(req.queueFilter)) {
     return res.status(409).json({ success: false, message: 'Inactive queues cannot be paused or resumed' });
   }
+  if (queue) res.app.locals.realtime?.queueChanged(queue.id, status === 'paused' ? 'paused' : 'resumed');
   respond(res, 200, 'Queue status updated', queue);
 }
 

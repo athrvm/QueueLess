@@ -1,6 +1,6 @@
 # QueueLess
 
-The backend supports database readiness checks, customer and organisation registration, login, current-user retrieval and logout. Owners can manage their organisation profile. Active organisations are publicly searchable. Owners can invite staff, review their directory and revoke pending invitations. Owners can also create, edit, pause and resume their queues. Customers can discover active queues, join, track their ticket, cancel a waiting entry and view their history. Assigned staff can now call, complete and skip tickets.
+The backend supports database readiness checks, customer and organisation registration, login, current-user retrieval and logout. Owners can manage their organisation profile. Active organisations are publicly searchable. Owners can invite staff, review their directory and revoke pending invitations. Owners can also create, edit, pause and resume their queues. Customers can discover active queues, join, track their ticket, cancel a waiting entry and view their history. Assigned staff can now call, complete and skip tickets. Socket.IO delivers live queue notifications and private ticket updates.
 
 ## Run locally
 
@@ -187,7 +187,7 @@ Use the [Phase 6 Postman collection](postman/QueueLess-Phase-6.postman_collectio
 
 Joining requires a replica set or sharded cluster. The counter increment and entry insert commit together. MongoDB enforces unique token numbers per queue and one waiting or called entry per customer per queue. Rejected duplicates return 409 and leave the counter unchanged. The ticket retains its original prefix. Foreign entry IDs receive 404. A repeated cancellation returns 409.
 
-Waiting position is one-based and derived from earlier waiting entries. It is null for any non-waiting status. Staff service actions and audit events are documented below. Position is read on request. Live updates are planned for Phase 8.
+Waiting position is one-based and derived from earlier waiting entries. It is null for any non-waiting status. Staff service actions and audit events are documented below. Position is read on request. The Socket.IO integration below provides live notifications.
 
 ## Phase 7 staff queue operations
 
@@ -203,15 +203,29 @@ Use the [Phase 7 Postman collection](postman/QueueLess-Phase-7.postman_collectio
 | GET /queues/:id/statistics | Assigned staff or owner reads lifetime status counts and the current ticket label. |
 | GET /queues/:id/events | Assigned staff or owner reads paginated call, completion and skip events with their actor IDs and timestamps. |
 
-A queue can serve one called ticket at a time. Pausing stops new calls and allows completion or skip of the current ticket. Invalid transitions and duplicate calls receive 409. A foreign or unassigned resource receives 404. Ticket changes and audit events commit together, so staff mutations require a replica set or sharded cluster. A stopped or unconfigured replica set prevents the full integration suite from running. Socket.IO updates are planned for Phase 8.
+A queue can serve one called ticket at a time. Pausing stops new calls and allows completion or skip of the current ticket. Invalid transitions and duplicate calls receive 409. A foreign or unassigned resource receives 404. Ticket changes and audit events commit together, so staff mutations require a replica set or sharded cluster. A stopped or unconfigured replica set prevents the full integration suite from running. Phase 8 adds live broadcasts for these writes.
 
 The called-ticket constraint is installed at startup. If an existing database contains manually seeded data with multiple called tickets per queue, reconcile those records before migrating.
 
+## Phase 8 Socket.IO integration
+
+Use the [manual live-event walkthrough](postman/Phase-8.md), [HTTP trigger collection](postman/QueueLess-Phase-8.postman_collection.json) and [terminal listener](backend/scripts/watch-live.js). Socket.IO shares the Express HTTP listener on `/api/v1/socket.io`. Browser clients use `withCredentials: true` and the configured `CLIENT_ORIGIN`. The existing login cookie authenticates the socket. Use the same hostname locally for HTTP and Socket.IO.
+
+| Socket event | Payload or delivery |
+|---|---|
+| queue:subscribe and queue:unsubscribe | `{"queueId":"<queue ID>"}`. Access requires queue ownership, a staff assignment or a customer's waiting or called ticket. |
+| organisation:subscribe and organisation:unsubscribe | `{"organisationId":"<organisation ID>"}`. Active owners and staff can subscribe to their own organisation. Staff receive updates only for assigned queues. |
+| subscription:result | Reports subscription success or rejection when the client sends the event without an acknowledgement callback. |
+| queue:updated | Queue ID, organisation ID, status and reason. Emitted after successful writes. |
+| customer:position | The signed-in customer's entry ID, ticket, status, position and currently serving label. |
+
+On reconnect, resubscribe and refresh the relevant REST view. Socket messages are best effort, with an in-memory adapter for a single backend instance. The reverse proxy must forward requests and WebSocket upgrades for `/api/v1/socket.io`. [Socket.IO client path options](https://socket.io/docs/v4/client-options/#path)
+
 ## Verify
 
-### Run all 172 tests with Docker
+### Run all 179 tests with Docker
 
-With both test ports unset, `npm test` runs 108 tests and skips 64 database checks. Use a dedicated local replica set for the full Phase 7 suite. You can leave Express stopped and `.env` unchanged.
+With both test ports unset, `npm test` runs 110 tests and skips 69 database checks. Use a dedicated local replica set for the full Phase 8 suite. You can leave Express stopped and `.env` unchanged.
 
 #### 1. Create the test container once
 
@@ -249,7 +263,7 @@ cd backend
 TEST_MONGO_PORT=27018 TEST_REPLICA_PORT=27018 npm test
 ```
 
-Expect 13 files passed, 172 tests passed and none skipped. If 64 are skipped, check that both variables appear on the same line as npm test.
+Expect 14 files passed, 179 tests passed and none skipped. If 69 are skipped, check that both variables appear on the same line as npm test.
 
 #### 4. Stop after testing and restart next time
 

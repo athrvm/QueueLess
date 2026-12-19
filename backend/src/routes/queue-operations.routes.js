@@ -78,6 +78,7 @@ function queueOperationsRoutes(config) {
     return async (req, res) => {
       const result = await service.finish(req.user, req.resourceId, status);
       if (result.outcome !== 'ok') return fail(res, ...failures[result.outcome]);
+      res.app.locals.realtime?.queueChanged(result.entry.queue, status, result.entry.id);
       success(res, message, { entry: result.entry });
     };
   }
@@ -91,6 +92,7 @@ function queueOperationsRoutes(config) {
   router.patch('/queues/:id/staff', owner, parseId, body(assignment), async (req, res) => {
     const result = await service.assignStaff(req.user, req.resourceId, req.body.staffIds);
     if (result.outcome !== 'ok') return fail(res, ...failures[result.outcome]);
+    res.app.locals.realtime?.queueChanged(result.queue.id, 'assignments_changed');
     success(res, 'Staff assignments updated', { queue: result.queue });
   });
 
@@ -102,6 +104,7 @@ function queueOperationsRoutes(config) {
     const result = await service.callNext(req.user, req.resourceId);
     if (result.outcome === 'empty') return success(res, 'No waiting tickets', { entry: null });
     if (result.outcome !== 'ok') return fail(res, ...failures[result.outcome]);
+    res.app.locals.realtime?.queueChanged(result.entry.queue, 'called', result.entry.id);
     success(res, 'Next ticket called', { entry: result.entry });
   });
 
