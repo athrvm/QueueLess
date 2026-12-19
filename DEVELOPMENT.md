@@ -180,3 +180,9 @@ Updated the README, [Phase 7 Postman guide](postman/Phase-7.md), collection and 
 The local MongoDB replica set run passed all 179 backend tests. With no MongoDB test ports, 110 tests passed and 69 were skipped. Newman passed 28 requests and 31 assertions in the Phase 8 HTTP trigger collection, and 48 requests and 65 assertions in the Phase 7 regression. A live-server smoke test verified the terminal listener’s subscription, REST snapshot, queue pause broadcast and private position. The Postman desktop interface was not exercised.
 
 Updated the README, [live-event guide](postman/Phase-8.md), Postman collection and Word technical report. Phase 9 covers the application frontend.
+
+## 20 December 2026 — Phase 1–3 Postman assets
+
+Added importable Postman collections for Phases 1 and 2 and standalone guides for Phases 1–3. Moved the existing Phase 3 walkthrough to its own file and indexed all eight phases in postman/README.md.
+
+Newman passed 5 requests and 14 assertions for Phase 1, 16 requests and 38 assertions for Phase 2, and 29 requests and 68 assertions for Phase 3 against the current API on a disposable MongoDB replica set. The separate Phase 1 outage check returned HTTP 503 after stopping that test database.

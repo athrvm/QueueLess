@@ -1,0 +1,545 @@
+{
+  "info": {
+    "name": "QueueLess Phase 2 \u2014 Authentication",
+    "description": "Use a disposable replica set. Run all six folders together with the cookie jar enabled. Registrations generate unique fixture accounts.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api/v1"
+    }
+  ],
+  "item": [
+    {
+      "name": "2.1 Customer registration",
+      "item": [
+        {
+          "name": "Start with a signed-out session",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register a customer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Phase Two Customer\",\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.variables.set(\"customerEmail\", \"customer-\" + id + \"@example.org\");",
+                  "pm.variables.set(\"ownerEmail\", \"owner-\" + id + \"@example.org\");",
+                  "pm.variables.set(\"slug\", \"phase-two-\" + id);",
+                  "pm.variables.set(\"password\", \"Phase two test \" + id + \"!\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.variables.set(\"customerId\", pm.response.json().data.user.id);",
+                  "pm.test(\"Server assigns the customer role\", () => { pm.expect(pm.response.json().data.user.role).to.eql(\"customer\"); });",
+                  "pm.test(\"No session cookie issued\", () => { pm.expect(pm.response.headers.has(\"Set-Cookie\")).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a duplicate email",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Phase Two Customer\",\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a supplied role",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Phase Two Customer\",\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{password}}\",\n  \"role\": \"admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2.2 Organisation admin registration",
+      "item": [
+        {
+          "name": "Create an organisation and admin",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/organisations",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"admin\": {\n    \"name\": \"Phase Two Admin\",\n    \"email\": \"{{ownerEmail}}\",\n    \"password\": \"{{password}}\"\n  },\n  \"organisation\": {\n    \"name\": \"Phase Two Clinic\",\n    \"slug\": \"{{slug}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.variables.set(\"ownerId\", pm.response.json().data.user.id);",
+                  "if (pm.response.code < 300) pm.variables.set(\"organisationId\", pm.response.json().data.organisation.id);",
+                  "pm.test(\"Server assigns the admin role\", () => { pm.expect(pm.response.json().data.user.role).to.eql(\"admin\"); });",
+                  "pm.test(\"Admin is linked to the organisation\", () => { pm.expect(pm.response.json().data.user.organisation).to.eql(pm.variables.get(\"organisationId\")); });",
+                  "pm.test(\"Organisation belongs to the admin\", () => { pm.expect(pm.response.json().data.organisation.owner).to.eql(pm.variables.get(\"ownerId\")); });",
+                  "pm.test(\"No session cookie issued\", () => { pm.expect(pm.response.headers.has(\"Set-Cookie\")).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2.3 Login",
+      "item": [
+        {
+          "name": "Log in as customer with wrong password",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"Example wrong password\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"No session cookie issued\", () => { pm.expect(pm.response.headers.has(\"Set-Cookie\")).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in as customer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Customer is signed in\", () => { pm.expect(pm.response.json().data.user.id).to.eql(pm.variables.get(\"customerId\")); });",
+                  "pm.test(\"Customer has no organisation\", () => { pm.expect(pm.response.json().data.user.organisation).to.eql(null); });",
+                  "pm.test(\"Only public user fields\", () => { pm.expect(Object.keys(pm.response.json().data.user).sort()).to.eql([\"email\",\"id\",\"name\",\"organisation\",\"role\"]); });",
+                  "pm.test(\"Session cookie has correct scope\", () => { pm.expect(pm.response.headers.get(\"Set-Cookie\")).to.include(\"queueless_session=\").and.include(\"HttpOnly\").and.include(\"SameSite=Lax\").and.include(\"Path=/api/v1\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2.4 Authentication middleware",
+      "item": [
+        {
+          "name": "Accept the valid customer session",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me?id={{ownerId}}",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Private response is not cached\", () => { pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"); });",
+                  "pm.test(\"Identity comes from the session\", () => { pm.expect(pm.response.json().data.user.id).to.eql(pm.variables.get(\"customerId\")); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2.5 Logout",
+      "item": [
+        {
+          "name": "Block logout from another origin",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "https://untrusted.example"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"No session cookie issued\", () => { pm.expect(pm.response.headers.has(\"Set-Cookie\")).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Session still works after blocked logout",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Clear the cookie from this client",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Logout succeeded\", () => { pm.expect(pm.response.json()).to.eql({ success: true, message: \"Logout successful\" }); });",
+                  "pm.test(\"The session cookie expires\", () => { pm.expect(pm.response.headers.get(\"Set-Cookie\")).to.include(\"queueless_session=\").and.include(\"Expires=\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject private access after logout",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2.6 Current user",
+      "item": [
+        {
+          "name": "Log in as owner",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read current administrator details",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Only public user fields\", () => { pm.expect(Object.keys(pm.response.json().data.user).sort()).to.eql([\"email\",\"id\",\"name\",\"organisation\",\"role\"]); });",
+                  "pm.test(\"Private response is not cached\", () => { pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"); });",
+                  "pm.test(\"No session cookie issued\", () => { pm.expect(pm.response.headers.has(\"Set-Cookie\")).to.eql(false); });",
+                  "pm.test(\"Administrator role\", () => { pm.expect(pm.response.json().data.user.role).to.eql(\"admin\"); });",
+                  "pm.test(\"Current owner matches login\", () => { pm.expect(pm.response.json().data.user.id).to.eql(pm.variables.get(\"ownerId\")); });",
+                  "pm.test(\"Organisation matches registration\", () => { pm.expect(pm.response.json().data.user.organisation).to.eql(pm.variables.get(\"organisationId\")); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sign out at the end of the run",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject current-user request without a session",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

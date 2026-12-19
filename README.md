@@ -23,6 +23,10 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 
 Startup requires exactly 64 hexadecimal characters for JWT_SECRET. Run `npm start` or `npm run dev` for automatic restarts. Wait for the listening message. A failed initial MongoDB connection prevents startup. Ctrl+C closes HTTP before disconnecting Mongoose.
 
+## Postman testing
+
+See the [Postman index](postman/README.md) for all eight phase guides and importable collections. Start with [Phase 1 readiness and HTTP checks](postman/Phase-1.md) or [Phase 2 authentication](postman/Phase-2.md).
+
 ## Register a customer
 
 With the server running, send this JSON from Postman or use a terminal.
@@ -128,7 +132,7 @@ Authentication establishes identity. Each future private operation still needs i
 
 ## Phase 3 organisation management
 
-[Import the Postman collection](postman/QueueLess-Phase-3.postman_collection.json) or [follow the manual guide with URLs, JSON bodies and expected responses](postman/README.md). Use the disposable replica set described above. Running all four folders signs out the current client and creates three users and two organisations.
+[Import the Postman collection](postman/QueueLess-Phase-3.postman_collection.json) or [follow the manual guide with URLs, JSON bodies and expected responses](postman/Phase-3.md). Use the disposable replica set described above. Running all four folders signs out the current client and creates three users and two organisations.
 
 | Module | Request | Behaviour |
 |---|---|---|
