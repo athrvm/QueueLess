@@ -1,0 +1,180 @@
+{
+  "info": {
+    "name": "QueueLess Phase 1 \u2014 Backend foundation",
+    "description": "Run against a healthy local API. Phase-1.md documents the separate outage check.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api/v1"
+    },
+    {
+      "key": "clientOrigin",
+      "value": "http://localhost:5173"
+    }
+  ],
+  "item": [
+    {
+      "name": "Readiness and HTTP headers",
+      "item": [
+        {
+          "name": "Healthy API and database",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{clientOrigin}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Database is connected\", () => { pm.expect(pm.response.json()).to.eql({ success: true, message: \"Service ready\", data: { database: \"connected\" } }); });",
+                  "pm.test(\"Readiness is not cached\", () => { pm.expect(pm.response.headers.get(\"Cache-Control\")).to.eql(\"no-store\"); });",
+                  "pm.test(\"Helmet sends nosniff\", () => { pm.expect(pm.response.headers.get(\"X-Content-Type-Options\")).to.eql(\"nosniff\"); });",
+                  "pm.test(\"Trusted browser origin is allowed\", () => { pm.expect(pm.response.headers.get(\"Access-Control-Allow-Origin\")).to.eql(pm.variables.get(\"clientOrigin\")); });",
+                  "pm.test(\"Browser credentials are permitted\", () => { pm.expect(pm.response.headers.get(\"Access-Control-Allow-Credentials\")).to.eql(\"true\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Foreign origin receives no CORS permission",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "https://untrusted.example"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"No allow-origin header\", () => { pm.expect(pm.response.headers.has(\"Access-Control-Allow-Origin\")).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "HTTP error handling",
+      "item": [
+        {
+          "name": "Missing route",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/missing-phase-one-test",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Safe not-found response\", () => { pm.expect(pm.response.json()).to.eql({ success: false, message: \"Route not found\" }); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Malformed JSON",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/health",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Safe bad-request response\", () => { pm.expect(pm.response.json()).to.eql({ success: false, message: \"Bad request\" }); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Oversized JSON",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/health",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{oversizedJson}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"oversizedJson\", JSON.stringify({ padding: \"x\".repeat(103000) }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 413\", () => pm.response.to.have.status(413));",
+                  "pm.test(\"Safe size-limit response\", () => { pm.expect(pm.response.json()).to.eql({ success: false, message: \"Request body too large\" }); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
