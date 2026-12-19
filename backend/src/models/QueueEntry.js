@@ -10,6 +10,7 @@ const entrySchema = new mongoose.Schema({
   joinedAt: { type: Date, default: Date.now, immutable: true },
   calledAt: Date,
   completedAt: Date,
+  skippedAt: Date,
   cancelledAt: Date,
 }, { timestamps: true });
 
@@ -17,6 +18,7 @@ entrySchema.index({ queue: 1, tokenNumber: 1 }, { unique: true });
 entrySchema.index({ queue: 1, customer: 1 }, {
   unique: true, partialFilterExpression: { status: { $in: ['waiting', 'called'] } },
 });
+entrySchema.index({ queue: 1 }, { unique: true, partialFilterExpression: { status: 'called' } });
 entrySchema.index({ queue: 1, status: 1, tokenNumber: 1 });
 entrySchema.index({ customer: 1, joinedAt: -1, _id: -1 });
 

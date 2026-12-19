@@ -1,3 +1,5 @@
+[Phase 7 staff queue operations — requests, examples and test instructions](Phase-7.md)
+
 [Phase 6 customer queue operations — requests, examples and test instructions](Phase-6.md)
 
 [Phase 5 queue management — requests, examples and test instructions](Phase-5.md)

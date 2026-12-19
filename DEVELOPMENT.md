@@ -157,3 +157,14 @@ Updated the README and Word report. Phase 6 customer queue operations are next.
 All 162 backend tests passed on a disposable MongoDB 8.0.16 replica set. The suite without MongoDB passed 107 and skipped 55. Newman passed 40 requests and 53 assertions across all nine collection folders. The Postman desktop interface was not used. See the [Phase 6 Postman guide](postman/Phase-6.md) for manual examples and the import file.
 
 The README and Word report were updated. Staff service actions and audit events remain in Phase 7. Live updates remain in Phase 8.
+
+## Phase 7 — Staff queue operations complete
+
+- **7.1** Added owner-managed queue assignments, a list of assigned queues and paginated waiting and historical entry views.
+- **7.2–7.5** Added FIFO calling, completion and skipping. Only assigned staff can act. A partial unique index allows one called ticket per queue. Pausing stops new calls and allows the current service to finish. A skipped customer can rejoin with a new ticket.
+- **7.6–7.7** Added queue status counts and staff audit events with entry, queue, organisation, actor and timestamp. Assigned staff and the owner can read statistics and audit history. Ticket mutations and events commit together.
+- **7.8** Verified concurrent calls, competing completion and skip requests, rollback when audit persistence fails, and access boundaries. Existing queues start with no staff assignments.
+
+All 172 backend tests passed against a disposable MongoDB 8.0.16 replica set. The suite without MongoDB passed 108 tests and skipped 64. Newman passed 48 requests and 65 assertions for Phase 7. The Phase 6 regression passed 40 requests and 53 assertions. These runs used Newman with the local API.
+
+Updated the README, [Phase 7 Postman guide](postman/Phase-7.md), collection and Word report. Socket.IO integration is the next phase.
