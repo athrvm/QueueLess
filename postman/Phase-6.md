@@ -1,6 +1,6 @@
 # Phase 6 — Customer Queue Operations in Postman
 
-Import the [Phase 6 collection](QueueLess-Phase-6.postman_collection.json). Use a disposable MongoDB replica set and start the backend as described in [README.md](../README.md). The Postman collection defaults to `http://localhost:5000/api/v1`. Run all nine folders together with cookies enabled. The run creates a test organisation, one owner, two customers, three queues and ticket records, then signs out. The test database retains the records.
+Import the [Phase 6 collection](QueueLess-Phase-6.postman_collection.json). Use a disposable MongoDB replica set and start the backend as described in [README.md](../documentation/README.md). The Postman collection defaults to `http://localhost:5000/api/v1`. Run all nine folders together with cookies enabled. The run creates a test organisation, one owner, two customers, three queues and ticket records, then signs out. The test database retains the records.
 Newman verified 40 API requests, including two parallel requests, and 53 assertions with zero failures.
 
 ## Manual setup

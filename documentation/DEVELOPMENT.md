@@ -125,7 +125,7 @@ This entry supersedes the pause checkpoint above.
 
 All 147 Vitest checks passed on a disposable MongoDB 8.0.16 replica set. The database-free run passed 103 and skipped 44. No application dependency was added.
 
-Newman initially reported a script variable collision with Postman’s built-in data variable. After renaming the local binding, a fresh run of the [six-folder collection](postman/QueueLess-Phase-4.postman_collection.json) passed 49 requests and 111 assertions. The Phase 3 regression passed 29 requests and 68 assertions. The Postman desktop interface was not exercised. See the [manual examples](postman/Phase-4.md) for test setup and cleanup of active invitations.
+Newman initially reported a script variable collision with Postman’s built-in data variable. After renaming the local binding, a fresh run of the [six-folder collection](../postman/QueueLess-Phase-4.postman_collection.json) passed 49 requests and 111 assertions. The Phase 3 regression passed 29 requests and 68 assertions. The Postman desktop interface was not exercised. See the [manual examples](../postman/Phase-4.md) for test setup and cleanup of active invitations.
 
 Updated the README and Word report. Phase 5 queue management awaits approval. The developer handles all Git and GitHub operations.
 
@@ -141,7 +141,7 @@ All five routes require an active organisation owner. Queue queries and writes m
 
 All 155 backend tests passed against MongoDB 8.0.16 with a local replica set. The run without MongoDB passed 106 tests and skipped 49. Coverage includes concurrent duplicate creation, failed update consistency, status transitions, inactive organisations and cross-organisation requests.
 
-The [Phase 5 Postman guide](postman/Phase-5.md) covers all eight submodules. The first Newman run exposed a malformed dynamic variable in the fixture setup. After correction, the collection passed 33 requests and 81 assertions on a fresh test database. The Postman desktop interface was not used.
+The [Phase 5 Postman guide](../postman/Phase-5.md) covers all eight submodules. The first Newman run exposed a malformed dynamic variable in the fixture setup. After correction, the collection passed 33 requests and 81 assertions on a fresh test database. The Postman desktop interface was not used.
 
 Updated the README and Word report. Phase 6 customer queue operations are next.
 
@@ -154,7 +154,7 @@ Updated the README and Word report. Phase 6 customer queue operations are next.
 - **6.7–6.8** Added conditional waiting-entry cancellation and paginated customer history. Foreign entries return 404. A cancelled entry remains in history and the customer can rejoin for a new ticket.
 - **6.9** Verified parallel joins by distinct customers and duplicate joins by one customer. Verified that concurrent cancellation succeeds once, and that a cancellation moves customers behind it forward.
 
-All 162 backend tests passed on a disposable MongoDB 8.0.16 replica set. The suite without MongoDB passed 107 and skipped 55. Newman passed 40 requests and 53 assertions across all nine collection folders. The Postman desktop interface was not used. See the [Phase 6 Postman guide](postman/Phase-6.md) for manual examples and the import file.
+All 162 backend tests passed on a disposable MongoDB 8.0.16 replica set. The suite without MongoDB passed 107 and skipped 55. Newman passed 40 requests and 53 assertions across all nine collection folders. The Postman desktop interface was not used. See the [Phase 6 Postman guide](../postman/Phase-6.md) for manual examples and the import file.
 
 The README and Word report were updated. Staff service actions and audit events remain in Phase 7. Live updates remain in Phase 8.
 
@@ -167,7 +167,7 @@ The README and Word report were updated. Staff service actions and audit events 
 
 All 172 backend tests passed against a disposable MongoDB 8.0.16 replica set. The suite without MongoDB passed 108 tests and skipped 64. Newman passed 48 requests and 65 assertions for Phase 7. The Phase 6 regression passed 40 requests and 53 assertions. These runs used Newman with the local API.
 
-Updated the README, [Phase 7 Postman guide](postman/Phase-7.md), collection and Word report. Socket.IO integration is the next phase.
+Updated the README, [Phase 7 Postman guide](../postman/Phase-7.md), collection and Word report. Socket.IO integration is the next phase.
 
 ## Phase 8 — Socket.IO integration complete
 
@@ -179,7 +179,7 @@ Updated the README, [Phase 7 Postman guide](postman/Phase-7.md), collection and 
 
 The local MongoDB replica set run passed all 179 backend tests. With no MongoDB test ports, 110 tests passed and 69 were skipped. Newman passed 28 requests and 31 assertions in the Phase 8 HTTP trigger collection, and 48 requests and 65 assertions in the Phase 7 regression. A live-server smoke test verified the terminal listener’s subscription, REST snapshot, queue pause broadcast and private position. The Postman desktop interface was not exercised.
 
-Updated the README, [live-event guide](postman/Phase-8.md), Postman collection and Word technical report. Phase 9 covers the application frontend.
+Updated the README, [live-event guide](../postman/Phase-8.md), Postman collection and Word technical report. Phase 9 covers the application frontend.
 
 ## 20 December 2026 — Phase 1–3 Postman assets
 

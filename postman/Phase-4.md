@@ -2,7 +2,7 @@
 
 ## Run all six folders
 
-1. Start the [disposable MongoDB replica set and backend](../README.md#register-an-organisation-and-its-administrator). Use a test database. Standalone MongoDB cannot commit staff registration.
+1. Start the [disposable MongoDB replica set and backend](../documentation/README.md#register-an-organisation-and-its-administrator). Use a test database. Standalone MongoDB cannot commit staff registration.
 2. In Postman, choose **Import → Files** and select the [Phase 4 collection](QueueLess-Phase-4.postman_collection.json). The collection defines `baseUrl` as `http://localhost:5000/api/v1`. Remove conflicting environment overrides. No separate environment file is required.
 3. Run the entire collection once, in order, with the cookie jar enabled. Temporary credentials, IDs and invitation tokens pass between requests through local run variables. Running folders separately loses those values.
 4. Expect **49 requests and 111 passing assertions**. Expected 4xx responses are negative tests. The run clears the current login and leaves two organisations, four accounts and three invitation records in the test database. No emails are sent. Keep results private because response history can contain tokens.

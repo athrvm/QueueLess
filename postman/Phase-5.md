@@ -1,6 +1,6 @@
 # Phase 5 — Queue management in Postman
 
-Import the [Phase 5 collection](QueueLess-Phase-5.postman_collection.json). Start the [backend and a disposable MongoDB replica set](../README.md). The collection defaults to `http://localhost:5000/api/v1`. Run all eight folders together, in order, with Postman's cookie jar enabled. The run registers two independent owners and one customer, creates three queues and changes the active login. It signs out at the end. Test records remain in the database.
+Import the [Phase 5 collection](QueueLess-Phase-5.postman_collection.json). Start the [backend and a disposable MongoDB replica set](../documentation/README.md). The collection defaults to `http://localhost:5000/api/v1`. Run all eight folders together, in order, with Postman's cookie jar enabled. The run registers two independent owners and one customer, creates three queues and changes the active login. It signs out at the end. Test records remain in the database.
 The verified Newman run completed 33 requests and 81 assertions with zero failures.
 
 ## Manual setup

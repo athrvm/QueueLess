@@ -1,6 +1,6 @@
 # Phase 7 — Staff Queue Operations in Postman
 
-Import the [Phase 7 collection](QueueLess-Phase-7.postman_collection.json) and run all eight folders in order with cookies enabled. Use the [local replica set and backend setup](../README.md) with a disposable MongoDB database. The base URL is `http://localhost:5000/api/v1`. The run creates an organisation, an owner, a staff account, two customers, three queues, tickets and audit events. It signs out when finished. The test records remain in the database.
+Import the [Phase 7 collection](QueueLess-Phase-7.postman_collection.json) and run all eight folders in order with cookies enabled. Use the [local replica set and backend setup](../documentation/README.md) with a disposable MongoDB database. The base URL is `http://localhost:5000/api/v1`. The run creates an organisation, an owner, a staff account, two customers, three queues, tickets and audit events. It signs out when finished. The test records remain in the database.
 Newman verified 48 requests and 65 assertions with zero failures.
 
 ## Manual setup

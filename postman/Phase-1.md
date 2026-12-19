@@ -1,6 +1,6 @@
 # Phase 1 — Backend foundation in Postman
 
-Import the [Phase 1 collection](QueueLess-Phase-1.postman_collection.json). Start the API with a reachable MongoDB instance using the [local setup](../README.md#run-locally). A standalone MongoDB instance is sufficient for Phase 1. The collection sends requests without signing in or creating records.
+Import the [Phase 1 collection](QueueLess-Phase-1.postman_collection.json). Start the API with a reachable MongoDB instance using the [local setup](../documentation/README.md#run-locally). A standalone MongoDB instance is sufficient for Phase 1. The collection sends requests without signing in or creating records.
 
 The collection defaults to `http://localhost:5000/api/v1`. Match `clientOrigin` to the server’s `CLIENT_ORIGIN`. Its default is `http://localhost:5173`. Run both folders while the database is healthy.
 Newman verified five requests and 14 assertions with zero failures.

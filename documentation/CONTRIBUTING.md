@@ -69,7 +69,7 @@ The second command should print nothing. Ignore rules cannot remove files alread
 
 ### 3. Verify and publish the topic branch
 
-Run the checks relevant to the change. For backend work, follow the [test instructions](README.md#verify) and use a disposable replica set for integration tests. Record skipped cases separately. For organisation API changes, run the [Postman checks](postman/README.md) too.
+Run the checks relevant to the change. For backend work, follow the [test instructions](README.md#verify) and use a disposable replica set for integration tests. Record skipped cases separately. For organisation API changes, run the [Postman checks](../postman/README.md) too.
 
 ```sh
 git status --short --branch

@@ -2,7 +2,7 @@
 
 [Import the collection](QueueLess-Phase-3.postman_collection.json) using **Postman → Import → Files**. Run all four folders in order, once, with the cookie jar enabled. No environment file is needed. The collection variable `baseUrl` defaults to `http://localhost:5000/api/v1`. Check that an active environment does not override it.
 
-**Use a disposable database.** Follow the [local replica set setup](../README.md#register-an-organisation-and-its-administrator) and start the API. A standalone MongoDB server returns 503 on organisation registration. Each run clears the current test login, creates two organisations and three users, and leaves the records in that database. The collection uses random email addresses, slugs and a temporary password. Three registrations count towards the ten per IP per 15 minutes. If you hit 429, wait for the limit to reset.
+**Use a disposable database.** Follow the [local replica set setup](../documentation/README.md#register-an-organisation-and-its-administrator) and start the API. A standalone MongoDB server returns 503 on organisation registration. Each run clears the current test login, creates two organisations and three users, and leaves the records in that database. The collection uses random email addresses, slugs and a temporary password. Three registrations count towards the ten per IP per 15 minutes. If you hit 429, wait for the limit to reset.
 
 The first folder sets `runId`, `demoPassword`, `orgA`, `orgB`, `ownerA` and `ownerB`. Run the entire collection in one pass so later requests share the values. The final folder signs out and checks public access. Expected result on a fresh test database is **29 requests and 68 passing assertions**. Expected 4xx responses count as successful tests.
 

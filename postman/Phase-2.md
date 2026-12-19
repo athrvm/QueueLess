@@ -1,6 +1,6 @@
 # Phase 2 — Authentication in Postman
 
-Import the [Phase 2 collection](QueueLess-Phase-2.postman_collection.json) and start the API against a [disposable MongoDB replica set](../README.md#register-an-organisation-and-its-administrator). The default base URL is `http://localhost:5000/api/v1`. Run all six folders together with the cookie jar enabled. The collection generates unique test emails and passwords, changes the current session and leaves one customer and one organisation with its admin in the test database. It signs out at the end.
+Import the [Phase 2 collection](QueueLess-Phase-2.postman_collection.json) and start the API against a [disposable MongoDB replica set](../documentation/README.md#register-an-organisation-and-its-administrator). The default base URL is `http://localhost:5000/api/v1`. Run all six folders together with the cookie jar enabled. The collection generates unique test emails and passwords, changes the current session and leaves one customer and one organisation with its admin in the test database. It signs out at the end.
 
 Newman verified 16 requests and 38 assertions with zero failures.
 

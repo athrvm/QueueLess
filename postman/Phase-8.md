@@ -1,6 +1,6 @@
 # Phase 8 — Socket.IO integration and live-event testing
 
-Use a disposable MongoDB replica set and start the backend from `backend/` with `npm ci` and `npm start`. See the [README setup and full test procedure](../README.md).
+Use a disposable MongoDB replica set and start the backend from `backend/` with `npm ci` and `npm start`. See the [README setup and full test procedure](../documentation/README.md).
 Newman verified 28 HTTP requests and 31 assertions. Separate real Socket.IO client tests verified the live messages.
 
 - Import the [Phase 8 HTTP trigger collection](QueueLess-Phase-8.postman_collection.json) to automatically verify the REST actions and snapshots. Run all four folders together with cookies enabled. The run creates an organisation, an owner, a staff account, two customers, a queue and tickets. Test records remain in the database.
