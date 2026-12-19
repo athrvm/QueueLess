@@ -1,0 +1,1268 @@
+{
+  "info": {
+    "name": "QueueLess – Phase 3 organisation management",
+    "description": "Run all four folders in order on a disposable local database. Creates two organisations and three users per run. No automatic deletion. Keep the cookie jar enabled. Uses three of the ten registration attempts allowed per 15 minutes. The final logout removes the active test session.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "runId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "demoPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orgA",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orgB",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ownerA",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "ownerB",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "3.1  Access control and setup",
+      "description": "Run this folder first on a disposable database. It clears your local login, creates fresh test records and signs in as the first owner. Use the default cookie jar.",
+      "item": [
+        {
+          "name": "200  Start a new test run and sign out",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('runId', pm.variables.replaceIn('{{$guid}}'));",
+                  "pm.collectionVariables.set('demoPassword', pm.variables.replaceIn('{{$guid}}') + '!Aa9');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "401  Anonymous access denied",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/organisations/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations",
+                "me"
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "201  Create Lotus Clinic",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/organisations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"admin\": {\n    \"name\": \"Owner A\",\n    \"email\": \"alpha-{{runId}}@example.org\",\n    \"password\": \"{{demoPassword}}\"\n  },\n  \"organisation\": {\n    \"name\": \"Lotus Clinic\",\n    \"slug\": \"alpha-{{runId}}\",\n    \"address\": \"Pune\",\n    \"description\": \"Test organisation\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(true); });",
+                  "pm.collectionVariables.set('orgA', body.data.organisation.id);",
+                  "pm.collectionVariables.set('ownerA', body.data.user.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "201  Create River College",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/organisations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"admin\": {\n    \"name\": \"Owner B\",\n    \"email\": \"beta-{{runId}}@example.org\",\n    \"password\": \"{{demoPassword}}\"\n  },\n  \"organisation\": {\n    \"name\": \"River College\",\n    \"slug\": \"beta-{{runId}}\",\n    \"address\": \"Pune\",\n    \"description\": \"Test organisation\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(true); });",
+                  "pm.collectionVariables.set('orgB', body.data.organisation.id);",
+                  "pm.collectionVariables.set('ownerB', body.data.user.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "201  Register a customer",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Customer\",\n  \"email\": \"customer-{{runId}}@example.org\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Sign in as customer",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"customer-{{runId}}@example.org\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403  Customer cannot read owner data",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/organisations/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations",
+                "me"
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403  Customer cannot edit an organisation",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/organisations/{{orgA}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations",
+                "{{orgA}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Denied\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Sign in as alpha",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alpha-{{runId}}@example.org\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "404  Owner A cannot edit B",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/organisations/{{orgB}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations",
+                "{{orgB}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Denied\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3.2  Private organisation details",
+      "description": "Use the records created by 3.1. Query parameters cannot select a different organisation.",
+      "item": [
+        {
+          "name": "200  Sign in as alpha",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alpha-{{runId}}@example.org\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Read own organisation",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/organisations/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations",
+                "me"
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(true); });",
+                  "pm.test('Only the signed-in owner is returned', function () {",
+                  "  pm.expect(body.data.organisation.id).to.eql(pm.collectionVariables.get('orgA'));",
+                  "  pm.expect(body.data.organisation.owner).to.eql(pm.collectionVariables.get('ownerA'));",
+                  "  pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Ignore the other organisation ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/organisations/me?id={{orgB}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{orgB}}"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(true); });",
+                  "pm.test('Only the signed-in owner is returned', function () {",
+                  "  pm.expect(body.data.organisation.id).to.eql(pm.collectionVariables.get('orgA'));",
+                  "  pm.expect(body.data.organisation.owner).to.eql(pm.collectionVariables.get('ownerA'));",
+                  "  pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Sign in as beta",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"beta-{{runId}}@example.org\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Confirm B is unchanged",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/organisations/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations",
+                "me"
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(true); });",
+                  "pm.test('Only the signed-in owner is returned', function () {",
+                  "  pm.expect(body.data.organisation.id).to.eql(pm.collectionVariables.get('orgB'));",
+                  "  pm.expect(body.data.organisation.owner).to.eql(pm.collectionVariables.get('ownerB'));",
+                  "  pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');",
+                  "});",
+                  "pm.test('Name preserved', () => pm.expect(body.data.organisation.name).to.eql('River College'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3.3  Update organisation",
+      "description": "Only the owner can update a profile. Verify identity, strict field validation, conflicting slugs and persisted changes.",
+      "item": [
+        {
+          "name": "200  Sign in as alpha",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alpha-{{runId}}@example.org\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Update clinic details",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/organisations/{{orgA}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations",
+                "{{orgA}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Lotus Health Clinic\",\n  \"address\": \"Shivajinagar, Pune\",\n  \"description\": \"General consultations\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(true); });",
+                  "pm.test('Only the signed-in owner is returned', function () {",
+                  "  pm.expect(body.data.organisation.id).to.eql(pm.collectionVariables.get('orgA'));",
+                  "  pm.expect(body.data.organisation.owner).to.eql(pm.collectionVariables.get('ownerA'));",
+                  "  pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400  Reject owner assignment",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/organisations/{{orgA}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations",
+                "{{orgA}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"owner\": \"{{ownerB}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400  Reject empty update",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/organisations/{{orgA}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations",
+                "{{orgA}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "409  Reject duplicate slug",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/organisations/{{orgA}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations",
+                "{{orgA}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"beta-{{runId}}\",\n  \"name\": \"Denied\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403  Reject untrusted origin",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/organisations/{{orgA}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations",
+                "{{orgA}}"
+              ]
+            },
+            "header": [
+              {
+                "key": "Origin",
+                "value": "https://untrusted.example"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Denied\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", function () { pm.response.to.have.status(403); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Confirm the saved name",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/organisations/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations",
+                "me"
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(true); });",
+                  "pm.test('Only the signed-in owner is returned', function () {",
+                  "  pm.expect(body.data.organisation.id).to.eql(pm.collectionVariables.get('orgA'));",
+                  "  pm.expect(body.data.organisation.owner).to.eql(pm.collectionVariables.get('ownerA'));",
+                  "  pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');",
+                  "});",
+                  "pm.test('Edit persisted', () => pm.expect(body.data.organisation.name).to.eql('Lotus Health Clinic'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3.4  Public discovery",
+      "description": "Sign out and browse public listings. Only the public profile fields should be visible.",
+      "item": [
+        {
+          "name": "200  Clear the current cookie",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Browse first page",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/organisations?page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(true); });",
+                  "pm.test('Page limit', () => pm.expect(body.data.organisations.length).to.be.at.most(10));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Search by unique clinic slug",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/organisations?q=alpha-{{runId}}&page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "alpha-{{runId}}"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(true); });",
+                  "function checkPublic(org) {",
+                  "  pm.expect(Object.keys(org).sort()).to.eql(['address','description','id','name','slug']);",
+                  "  pm.expect(org.id).to.eql(pm.collectionVariables.get('orgA'));",
+                  "}",
+                  "pm.test('One public result', function () {",
+                  "  pm.expect(body.data.pagination.total).to.eql(1);",
+                  "  checkPublic(body.data.organisations[0]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Read public profile",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/organisations/{{orgA}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations",
+                "{{orgA}}"
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(true); });",
+                  "function checkPublic(org) {",
+                  "  pm.expect(Object.keys(org).sort()).to.eql(['address','description','id','name','slug']);",
+                  "  pm.expect(org.id).to.eql(pm.collectionVariables.get('orgA'));",
+                  "}",
+                  "pm.test('Public fields only', () => checkPublic(body.data.organisation));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "404  Unknown organisation",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/organisations/000000000000000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations",
+                "000000000000000000000000"
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400  Invalid organisation ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/organisations/bad-id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations",
+                "bad-id"
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400  Page size above 50",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/organisations?limit=51",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "51"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", function () { pm.expect(body.success).to.eql(false); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
