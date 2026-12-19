@@ -144,3 +144,16 @@ All 155 backend tests passed against MongoDB 8.0.16 with a local replica set. Th
 The [Phase 5 Postman guide](postman/Phase-5.md) covers all eight submodules. The first Newman run exposed a malformed dynamic variable in the fixture setup. After correction, the collection passed 33 requests and 81 assertions on a fresh test database. The Postman desktop interface was not used.
 
 Updated the README and Word report. Phase 6 customer queue operations are next.
+
+## Phase 6 — Customer queue operations complete
+
+- **6.1** Added the QueueEntry model, ticket and active-entry unique indexes, and history and waiting-position indexes.
+- **6.2** Added public discovery and customer-only joining. Discovery lists active queues in active organisations. Paused queues return 409 when a customer attempts to join.
+- **6.3–6.4** The counter increment and entry insert commit in one transaction. Failed duplicates roll back the increment. One customer can have one waiting or called entry per queue. The ticket label preserves the issued prefix.
+- **6.5–6.6** Added customer-only details and one-based position among waiting entries. Non-waiting entries have a null position. Details show the currently served ticket if a called entry exists.
+- **6.7–6.8** Added conditional waiting-entry cancellation and paginated customer history. Foreign entries return 404. A cancelled entry remains in history and the customer can rejoin for a new ticket.
+- **6.9** Verified parallel joins by distinct customers and duplicate joins by one customer. Verified that concurrent cancellation succeeds once, and that a cancellation moves customers behind it forward.
+
+All 162 backend tests passed on a disposable MongoDB 8.0.16 replica set. The suite without MongoDB passed 107 and skipped 55. Newman passed 40 requests and 53 assertions across all nine collection folders. The Postman desktop interface was not used. See the [Phase 6 Postman guide](postman/Phase-6.md) for manual examples and the import file.
+
+The README and Word report were updated. Staff service actions and audit events remain in Phase 7. Live updates remain in Phase 8.

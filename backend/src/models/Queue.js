@@ -11,5 +11,6 @@ const queueSchema = new mongoose.Schema({
 
 queueSchema.index({ organisation: 1, prefix: 1 }, { unique: true });
 queueSchema.index({ organisation: 1, createdAt: -1, _id: -1 });
+queueSchema.index({ status: 1, name: 1, _id: 1 });
 
 module.exports = mongoose.model('Queue', queueSchema);
