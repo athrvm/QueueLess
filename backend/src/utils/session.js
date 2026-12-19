@@ -22,7 +22,7 @@ function clearSession(res, config) {
   res.clearCookie(cookieName, cookieOptions(config));
 }
 
-function sessionUserId(cookies, config) {
+function sessionClaims(cookies, config) {
   const token = cookies[cookieName];
   if (typeof token !== 'string' || !token) return null;
 
@@ -33,11 +33,15 @@ function sessionUserId(cookies, config) {
     if (!Number.isSafeInteger(claims.exp) || !Number.isSafeInteger(claims.iat)
       || claims.iat > Math.floor(Date.now() / 1000)
       || typeof claims.sub !== 'string' || !/^[a-f0-9]{24}$/i.test(claims.sub)) return null;
-    return claims.sub;
+    return claims;
   } catch (error) {
     if (error instanceof jwt.JsonWebTokenError) return null;
     throw error;
   }
 }
 
-module.exports = { issueSession, clearSession, sessionUserId };
+function sessionUserId(cookies, config) {
+  return sessionClaims(cookies, config)?.sub ?? null;
+}
+
+module.exports = { cookieName, sessionSeconds, issueSession, clearSession, sessionClaims, sessionUserId };

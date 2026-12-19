@@ -3,19 +3,25 @@ const { once } = require('node:events');
 const readEnv = require('./config/env');
 const { connectDB, disconnectDB } = require('./config/db');
 const createApp = require('./app');
+const { attachRealtime } = require('./sockets/realtime');
 
 async function start() {
   const config = readEnv();
   await connectDB(config.MONGODB_URI);
   console.log('MongoDB connected');
 
-  const server = http.createServer(createApp(config));
+  const app = createApp(config);
+  const server = http.createServer(app);
+  const io = attachRealtime(server, app, config);
   server.listen(config.PORT);
   await once(server, 'listening');
   console.log('QueueLess listening on port', config.PORT);
 
+  let stopping = false;
   function shutdown() {
-    server.close(() => disconnectDB().catch(() => {
+    if (stopping) return;
+    stopping = true;
+    io.close(() => disconnectDB().catch(() => {
       console.error('Database shutdown failed');
       process.exitCode = 1;
     }));

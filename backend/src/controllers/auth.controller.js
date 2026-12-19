@@ -1,3 +1,5 @@
+const cookieParser = require('cookie-parser');
+const parseCookies = cookieParser();
 const { issueSession, clearSession } = require('../utils/session');
 const { loginDetails } = require('../validators/auth.validator');
 const { registerCustomer, authenticate } = require('../services/auth.service');
@@ -46,6 +48,7 @@ function logout(config) {
     }
 
     // Allow stale cookies to be removed without requiring a valid session.
+    parseCookies(req, res, () => res.app.locals.realtime?.disconnectSession(req.cookies));
     clearSession(res, config);
     res.status(200).json({ success: true, message: 'Logout successful' });
   };

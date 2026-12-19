@@ -168,3 +168,15 @@ The README and Word report were updated. Staff service actions and audit events 
 All 172 backend tests passed against a disposable MongoDB 8.0.16 replica set. The suite without MongoDB passed 108 tests and skipped 64. Newman passed 48 requests and 65 assertions for Phase 7. The Phase 6 regression passed 40 requests and 53 assertions. These runs used Newman with the local API.
 
 Updated the README, [Phase 7 Postman guide](postman/Phase-7.md), collection and Word report. Socket.IO integration is the next phase.
+
+## Phase 8 — Socket.IO integration complete
+
+- **8.1–8.2** Attached Socket.IO to the shared HTTP server under the existing login cookie path. Connections verify the session, active account and browser origin. Socket connections close on session expiry or when their cookie is used to log out.
+- **8.3–8.4** Added queue and organisation subscriptions with role, organisation, assignment and ticket checks. Fan-out rechecks access before sending an update and sends one copy to eligible sockets subscribed through both rooms.
+- **8.5–8.6** Added queue broadcasts after successful database writes and private ticket position updates for the affected customers. Shared room payloads omit customer identifiers and ticket details.
+- **8.7** Added a terminal listener that resubscribes on reconnect and reads a REST snapshot. Live delivery uses the single-process adapter and does not replay offline messages.
+- **8.8** Verified real Socket.IO clients over WebSocket and polling, private positions, room isolation, assignment changes, reconnection and logout.
+
+The local MongoDB replica set run passed all 179 backend tests. With no MongoDB test ports, 110 tests passed and 69 were skipped. Newman passed 28 requests and 31 assertions in the Phase 8 HTTP trigger collection, and 48 requests and 65 assertions in the Phase 7 regression. A live-server smoke test verified the terminal listener’s subscription, REST snapshot, queue pause broadcast and private position. The Postman desktop interface was not exercised.
+
+Updated the README, [live-event guide](postman/Phase-8.md), Postman collection and Word technical report. Phase 9 covers the application frontend.
