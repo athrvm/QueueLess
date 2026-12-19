@@ -7,6 +7,7 @@ const authRoutes = require('./routes/auth.routes');
 const organisationRoutes = require('./routes/organisation.routes');
 const invitationRoutes = require('./routes/invitation.routes');
 const queueRoutes = require('./routes/queue.routes');
+const entryRoutes = require('./routes/entry.routes');
 const { createRegistrationLimit } = require('./middleware/registration.middleware');
 const { notFound, errorHandler } = require('./middleware/error.middleware');
 
@@ -24,6 +25,7 @@ function createApp(config) {
   app.use('/api/v1/auth', authRoutes(registrationLimit, config));
   app.use('/api/v1/organisations', organisationRoutes(registrationLimit, config));
   app.use('/api/v1', invitationRoutes(config));
+  app.use('/api/v1', entryRoutes(config));
   app.use('/api/v1/queues', queueRoutes(config));
   app.use(notFound);
   app.use(errorHandler);

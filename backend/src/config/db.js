@@ -3,10 +3,11 @@ const User = require('../models/User');
 const Organisation = require('../models/Organisation');
 const StaffInvitation = require('../models/StaffInvitation');
 const Queue = require('../models/Queue');
+const QueueEntry = require('../models/QueueEntry');
 
 async function connectDB(uri) {
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
-  await Promise.all([User.init(), Organisation.init(), StaffInvitation.init(), Queue.init()]);
+  await Promise.all([User.init(), Organisation.init(), StaffInvitation.init(), Queue.init(), QueueEntry.init()]);
 }
 
 async function pingDB() {

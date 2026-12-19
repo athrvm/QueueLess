@@ -1,6 +1,6 @@
 # QueueLess
 
-The backend supports database readiness checks, customer and organisation registration, login, current-user retrieval and logout. Owners can manage their organisation profile. Active organisations are publicly searchable. Owners can invite staff, review their directory and revoke pending invitations. Owners can also create, edit, pause and resume their queues.
+The backend supports database readiness checks, customer and organisation registration, login, current-user retrieval and logout. Owners can manage their organisation profile. Active organisations are publicly searchable. Owners can invite staff, review their directory and revoke pending invitations. Owners can also create, edit, pause and resume their queues. Customers can discover active queues, join, track their ticket, cancel a waiting entry and view their history.
 
 ## Run locally
 
@@ -171,13 +171,29 @@ Use the [Phase 5 Postman collection](postman/QueueLess-Phase-5.postman_collectio
 | PATCH /queues/:id | Send at least one of name, description and prefix. Returns 200. |
 | PATCH /queues/:id/status | Send `{"status":"paused"}` or `{"status":"active"}`. Returns 200. |
 
-Prefix values are normalised to one to five uppercase ASCII letters and are unique per organisation. Duplicate prefixes return 409. Queue details and status use separate update routes. Inactive queues cannot be paused or resumed. Signed-out requests receive 401, staff and customers receive 403, and foreign queue IDs return 404. Public discovery, token issuance and staff queue assignments belong to later phases.
+Prefix values are normalised to one to five uppercase ASCII letters and are unique per organisation. Duplicate prefixes return 409. Queue details and status use separate update routes. Inactive queues cannot be paused or resumed. Signed-out requests receive 401, staff and customers receive 403, and foreign queue IDs return 404. Customer discovery and token issuance are documented below. Staff queue assignments belong to a later phase.
+
+## Phase 6 customer queue operations
+
+Use the [Phase 6 Postman collection](postman/QueueLess-Phase-6.postman_collection.json) or the [manual test guide](postman/Phase-6.md). Paths use the `/api/v1` prefix. Join, detail, cancellation and history require a customer session.
+
+| Request | Result |
+|---|---|
+| GET /queues/public | Public discovery of active queues in active organisations. Supports organisation ID, page and limit. |
+| POST /queues/:id/join | Send `{}`. Returns 201 with the waiting entry and token. |
+| GET /entries/:id | Returns the customer's entry, waiting position and token currently being served if one exists. |
+| PATCH /entries/:id/cancel | Send `{}`. Cancels the signed-in customer's waiting entry. |
+| GET /entries/my | Lists the customer's queue history, newest first. Supports page and limit. |
+
+Joining requires a replica set or sharded cluster. The counter increment and entry insert commit together. MongoDB enforces unique token numbers per queue and one waiting or called entry per customer per queue. Rejected duplicates return 409 and leave the counter unchanged. The ticket retains its original prefix. Foreign entry IDs receive 404. A repeated cancellation returns 409.
+
+Waiting position is one-based and derived from earlier waiting entries. It is null for any non-waiting status. Staff service actions and audit events are planned for Phase 7. Position is read on request. Live updates are planned for Phase 8.
 
 ## Verify
 
-### Run all 155 tests with Docker
+### Run all 162 tests with Docker
 
-With both test ports unset, `npm test` runs 106 tests and skips 49 database checks. Use a dedicated local replica set for the full Phase 5 suite. You can leave Express stopped and `.env` unchanged.
+With both test ports unset, `npm test` runs 107 tests and skips 55 database checks. Use a dedicated local replica set for the full Phase 6 suite. You can leave Express stopped and `.env` unchanged.
 
 #### 1. Create the test container once
 
@@ -215,7 +231,7 @@ cd backend
 TEST_MONGO_PORT=27018 TEST_REPLICA_PORT=27018 npm test
 ```
 
-Expect 11 files passed, 155 tests passed and none skipped. If 49 are skipped, check that both variables appear on the same line as npm test.
+Expect 12 files passed, 162 tests passed and none skipped. If 55 are skipped, check that both variables appear on the same line as npm test.
 
 #### 4. Stop after testing and restart next time
 
