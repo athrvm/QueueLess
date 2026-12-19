@@ -1,5 +1,11 @@
 const bcrypt = require('bcrypt');
 const User = require('../models/User');
+const Organisation = require('../models/Organisation');
+
+async function validMembership(user) {
+  if (user.role !== 'staff') return true;
+  return Boolean(user.organisation && await Organisation.exists({ _id: user.organisation, isActive: true }));
+}
 
 async function registerCustomer({ name, email, password }) {
   const passwordHash = await bcrypt.hash(password, 12);
@@ -19,14 +25,14 @@ const dummyHash = '$2b$12$DgewVMAuCrQFjKO1sh/mn.BJTDP0AujC2rHfjVsggjXAXaIQmNjSm'
 async function authenticate({ email, password }) {
   const user = await User.findOne({ email }).select('+passwordHash');
   const matches = await bcrypt.compare(password, user?.passwordHash ?? dummyHash);
-  if (!matches || !user?.isActive) return null;
+  if (!matches || !user?.isActive || !await validMembership(user)) return null;
 
   return publicUser(user);
 }
 
 async function findActiveUser(id) {
   const user = await User.findOne({ _id: id, isActive: true }).select('name email role organisation');
-  return user ? publicUser(user) : null;
+  return user && await validMembership(user) ? publicUser(user) : null;
 }
 
 function publicUser(user) {

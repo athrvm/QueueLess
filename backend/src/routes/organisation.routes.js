@@ -1,5 +1,5 @@
 const express = require('express');
-const { requireAuth } = require('../middleware/auth.middleware');
+const { requireAuth, blockStaffRegistration } = require('../middleware/auth.middleware');
 const { requireRole, ownerScope } = require('../middleware/role.middleware');
 const { register, getMine, update, getPublic, listPublic } = require('../controllers/organisation.controller');
 const { organisationRegistration } = require('../validators/organisation.validator');
@@ -7,7 +7,7 @@ const { validateRegistration } = require('../middleware/registration.middleware'
 
 function organisationRoutes(registrationLimit, config) {
   const router = express.Router();
-  router.post('/', registrationLimit, validateRegistration(organisationRegistration), register);
+  router.post('/', registrationLimit, blockStaffRegistration(config), validateRegistration(organisationRegistration), register);
   const ownerOnly = [requireAuth(config), requireRole('admin'), ownerScope];
   router.get('/me', ownerOnly, getMine);
   router.get('/', listPublic);

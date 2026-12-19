@@ -16,4 +16,15 @@ function requireAuth(config) {
   }];
 }
 
-module.exports = { requireAuth };
+// Organisation sign-up is public, but a signed-in staff member cannot initiate it.
+function blockStaffRegistration(config) {
+  return [cookieParser(), async (req, res, next) => {
+    const id = sessionUserId(req.cookies, config);
+    if (id && (await findActiveUser(id))?.role === 'staff') {
+      return res.status(403).json({ success: false, message: 'Access denied' });
+    }
+    next();
+  }];
+}
+
+module.exports = { requireAuth, blockStaffRegistration };

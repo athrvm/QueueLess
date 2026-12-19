@@ -1,3 +1,7 @@
+[Phase 5 queue management — requests, examples and test instructions](Phase-5.md)
+
+[Phase 4 staff management — requests, examples and test instructions](Phase-4.md)
+
 # QueueLess Phase 3 – Postman test guide
 
 [Import the collection](QueueLess-Phase-3.postman_collection.json) using **Postman → Import → Files**. Run all four folders in order, once, with the cookie jar enabled. No environment file is needed. The collection variable `baseUrl` defaults to `http://localhost:5000/api/v1`. Check that an active environment does not override it.
@@ -55,7 +59,7 @@ Access control runs on real requests and has no separate endpoint.
 | Customer | PATCH `{{baseUrl}}/organisations/{{orgA}}` | `{"name":"Denied"}` | 403 |
 | Admin A | PATCH `{{baseUrl}}/organisations/{{orgB}}` | `{"name":"Denied"}` | 404 |
 
-Sign in as B and check that its name is still River College. A foreign ID gets the same 404 as an unavailable record. Staff denial is covered by backend fixtures because staff invitations belong to Phase 4.
+Sign in as B and check that its name is still River College. A foreign ID gets the same 404 as an unavailable record. See the Phase 4 guide to repeat the staff check using an invited account.
 
 ## 3.2 Private organisation details
 
