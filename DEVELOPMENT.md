@@ -95,3 +95,52 @@ GET /api/v1/organisations and GET /api/v1/organisations/:id return active profil
 - All 120 Vitest checks passed with a temporary MongoDB 8.0.16 replica set. The default run passed 93 and skipped 27 integration cases.
 - Newman executed all 29 requests and 68 assertions in the four Postman folders with zero failures against the local API. The desktop Postman UI was not exercised. The collection creates test records and changes the active login. Use a disposable database.
 - Updated the README, manual Postman guide and Word report. No application dependencies added. Phase 4 staff management awaits approval.
+
+## 19 December 2026 — Git and GitHub conventions
+
+Documented the QueueLess review workflow in [CONTRIBUTING.md](CONTRIBUTING.md), the README and the technical report. Topic branches target the relevant integration branch. Phase pull requests target main. The guide separates first publication from routine development and covers commit types, staged-file checks, test evidence, merge commits and branch synchronisation.
+
+This entry records documentation changes only. It does not assert that any branch, commit, push, pull request or merge took place. The developer handles those operations.
+
+## 19 December 2026 — Pause checkpoint · Phase 4
+
+Phases 1–3 are complete. Phase 4 is in progress. Module 4.1 has a StaffInvitation schema, startup index initialisation, a random token and SHA-256 digest helper, and two passing model/helper tests. The default invitation lifetime is 24 hours. Database enforcement of the pending-invitation index and the full regression suite have not yet been verified for Phase 4.
+
+Resume by checking the temporary test environment and verifying Module 4.1 against MongoDB, then complete 4.2 invitation creation, 4.3 validation and expiry, 4.4 transactional staff creation, 4.5 staff and invitation lists and revocation, and 4.6 role and tenant isolation tests. The full phase is authorised. No Phase 4 API endpoints have been implemented yet.
+
+Outstanding deliverables include the six-folder Postman collection, manual URLs and JSON examples, test results, README, development log and Word report updates. The developer handles all Git and GitHub operations. Provide guidance only.
+
+## 19 December 2026 — Phase 4 staff management complete
+
+This entry supersedes the pause checkpoint above.
+
+- **4.1** Verified the pending invitation index against MongoDB. Each 32-byte token expires after 24 hours. Only its SHA-256 digest is stored.
+- **4.2** Added owner-only invitation creation with email normalisation and duplicate checks. The owner must verify the recipient and pass the one-time secret privately. Email delivery and mailbox verification are outside this implementation.
+- **4.3** Added non-consuming preview and expiry checks. Expired records remain in history and can be replaced. Creation, preview and acceptance share an IP rate limit.
+- **4.4** Added transactional acceptance and staff registration. The invitation determines the email and organisation. The server assigns the staff role. Sign-in remains separate.
+- **4.5** Added paginated staff and invitation lists, pending invitation revocation and reissue through a fresh invitation.
+- **4.6** Enforced active staff membership during login and session checks. Verified owner isolation, role restrictions, duplicate issues, competing claims, revocation and rollback.
+
+### Verification
+
+All 147 Vitest checks passed on a disposable MongoDB 8.0.16 replica set. The database-free run passed 103 and skipped 44. No application dependency was added.
+
+Newman initially reported a script variable collision with Postman’s built-in data variable. After renaming the local binding, a fresh run of the [six-folder collection](postman/QueueLess-Phase-4.postman_collection.json) passed 49 requests and 111 assertions. The Phase 3 regression passed 29 requests and 68 assertions. The Postman desktop interface was not exercised. See the [manual examples](postman/Phase-4.md) for test setup and cleanup of active invitations.
+
+Updated the README and Word report. Phase 5 queue management awaits approval. The developer handles all Git and GitHub operations.
+
+## 19 December 2026 — Running the full test suite
+
+Added the Docker replica set instructions to the README under Verify and to Chapter 17 of the technical report. The instructions cover initialisation, primary readiness, both test port variables, the expected Phase 4 totals and how to reuse the container. This documentation update did not change or rerun the tests.
+
+## Phase 5 — Queue management complete
+
+Added the Queue model, create and list endpoints, queue details, partial updates, and pause and resume. New queues start active with a token counter of 1. Prefixes are case-normalised and unique within each organisation. Inactive records cannot be paused or resumed.
+
+All five routes require an active organisation owner. Queue queries and writes match the organisation from the session. Staff assignments, public discovery and customer ticket issuance are scheduled for later phases.
+
+All 155 backend tests passed against MongoDB 8.0.16 with a local replica set. The run without MongoDB passed 106 tests and skipped 49. Coverage includes concurrent duplicate creation, failed update consistency, status transitions, inactive organisations and cross-organisation requests.
+
+The [Phase 5 Postman guide](postman/Phase-5.md) covers all eight submodules. The first Newman run exposed a malformed dynamic variable in the fixture setup. After correction, the collection passed 33 requests and 81 assertions on a fresh test database. The Postman desktop interface was not used.
+
+Updated the README and Word report. Phase 6 customer queue operations are next.

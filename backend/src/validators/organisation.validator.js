@@ -14,10 +14,10 @@ const organisationRegistration = z.strictObject({ admin: accountDetails, organis
 const organisationUpdate = details.partial().refine(value => Object.keys(value).length > 0);
 
 const positiveInt = max => z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.number().int().max(max));
-const discoveryQuery = z.strictObject({
-  q: z.string().trim().max(100).default(''),
+const pagination = z.strictObject({
   page: positiveInt(10000).default(1),
   limit: positiveInt(50).default(20),
 });
+const discoveryQuery = pagination.extend({ q: z.string().trim().max(100).default('') });
 
-module.exports = { organisationRegistration, organisationId, organisationUpdate, discoveryQuery };
+module.exports = { organisationRegistration, organisationId, organisationUpdate, discoveryQuery, pagination };

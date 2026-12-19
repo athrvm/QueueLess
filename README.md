@@ -1,6 +1,6 @@
 # QueueLess
 
-The backend supports database readiness checks, customer and organisation registration, login, current-user retrieval and logout. Owners can manage their organisation profile. Active organisations are publicly searchable. Staff invitations and queue operations are pending.
+The backend supports database readiness checks, customer and organisation registration, login, current-user retrieval and logout. Owners can manage their organisation profile. Active organisations are publicly searchable. Owners can invite staff, review their directory and revoke pending invitations. Owners can also create, edit, pause and resume their queues.
 
 ## Run locally
 
@@ -140,9 +140,102 @@ Authentication establishes identity. Each future private operation still needs i
 
 Owner queries match the session’s organisation ID and user ID against the active record. PATCH requires the same ID in the path, accepts JSON and checks supplied browser origins. Public profiles contain only id, name, slug and any address or description. Treat these fields as public information. Listings include data.pagination with page, limit and total. Name and ID determine the order.
 
+## Phase 4 staff management
+
+[Import the Postman collection](postman/QueueLess-Phase-4.postman_collection.json) or follow the [six-part manual guide](postman/Phase-4.md) for setup, JSON bodies and expected errors. Run all folders in order with cookies enabled against a disposable database. The collection creates records and switches accounts.
+
+Use `http://localhost:5000/api/v1` as the base URL. Send JSON on writes. Owner operations require the active organisation administrator’s login cookie.
+
+| Module | Request or check | Result |
+|---|---|---|
+| 4.1 Invitation storage | Inspect the 4.2 response and run the model tests | 64 hexadecimal characters, 24-hour validity, SHA-256 digest stored, one pending invitation per organisation and address |
+| 4.2 Issue | POST /invitations with `{"email":"sam.staff@example.org"}` | 201 with `data.token` and `data.invitation.id`. A duplicate returns 409. |
+| 4.3 Preview | POST /invitations/validate with `{"token":"{{inviteToken}}"}` | 200 with organisation name and expiry. Unusable well-formed tokens return 410. |
+| 4.4 Accept | POST /invitations/accept with token, name and password | 201 creates the staff account. Sign in separately through /auth/login. |
+| 4.5 Manage | GET /staff, GET /invitations, PATCH /invitations/:id/revoke with `{}` | 200 for owner lists and successful revocation. Lists support page and limit (default 20, maximum 50). |
+| 4.6 Permissions | Repeat owner requests under different sessions | 401 signed out, 403 staff or customer, 404 for another owner’s invitation ID |
+
+**Handle the token privately.** Anyone with the token can accept the invitation. The owner receives it only at creation and must verify the recipient and deliver it securely. There is no email delivery or mailbox verification. Keep secrets out of URLs, screenshots and shared logs. Revoke and replace a lost token.
+
+Acceptance needs transaction support from the [local replica set](#register-an-organisation-and-its-administrator). The server derives email, role and organisation and commits the claim and account together. Staff access requires an active organisation. Creation, preview and acceptance share 60 requests per IP per 15 minutes.
+
+## Phase 5 queue management
+
+Use the [Phase 5 Postman collection](postman/QueueLess-Phase-5.postman_collection.json) or the [manual test guide](postman/Phase-5.md). All routes below use the `/api/v1` prefix and require the session of an active organisation’s owner.
+
+| Request | Input and result |
+|---|---|
+| POST /queues | Send name, prefix and optional description. Returns 201 with an active queue and a token counter of 1. |
+| GET /queues | Query page and limit to list the organisation’s queues, newest first. Returns 200. |
+| GET /queues/:id | Returns 200 with the requested queue in the owner’s organisation. |
+| PATCH /queues/:id | Send at least one of name, description and prefix. Returns 200. |
+| PATCH /queues/:id/status | Send `{"status":"paused"}` or `{"status":"active"}`. Returns 200. |
+
+Prefix values are normalised to one to five uppercase ASCII letters and are unique per organisation. Duplicate prefixes return 409. Queue details and status use separate update routes. Inactive queues cannot be paused or resumed. Signed-out requests receive 401, staff and customers receive 403, and foreign queue IDs return 404. Public discovery, token issuance and staff queue assignments belong to later phases.
+
 ## Verify
 
-Run `npm test` in `backend/` for the database-free suite. The successful health ping is simulated. For all 27 integration tests, run `TEST_MONGO_PORT=27018 TEST_REPLICA_PORT=27018 npm test` against the local replica set above. The suites create and drop randomly named databases on loopback without authentication. They do not use the application's MONGODB_URI.
+### Run all 155 tests with Docker
+
+With both test ports unset, `npm test` runs 106 tests and skips 49 database checks. Use a dedicated local replica set for the full Phase 5 suite. You can leave Express stopped and `.env` unchanged.
+
+#### 1. Create the test container once
+
+On Ubuntu with Docker installed, use a free port 27018. If you already have the test container, go to step 4. If you already run a writable local test replica set on this port, go to step 3.
+
+```bash
+sudo systemctl start docker
+sudo docker run -d --name queueless-test-mongo \
+  -p 127.0.0.1:27018:27018 mongo:8.0 \
+  mongod --replSet rs0 --bind_ip_all --port 27018
+```
+
+Wait for MongoDB to start, then initialise the new replica set once. Look for ok: 1. If the connection is refused, wait a few seconds and retry.
+
+```bash
+sudo docker exec queueless-test-mongo mongosh --port 27018 \
+  --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27018"}]})'
+```
+
+#### 2. Check that MongoDB is ready
+
+```bash
+sudo docker exec queueless-test-mongo mongosh --port 27018 \
+  --quiet --eval 'db.hello().isWritablePrimary'
+```
+
+If the result is false, wait a few seconds and repeat this check until it returns true.
+
+#### 3. Run the full suite
+
+From the project root, enter the backend directory. Skip the first line if already there.
+
+```bash
+cd backend
+TEST_MONGO_PORT=27018 TEST_REPLICA_PORT=27018 npm test
+```
+
+Expect 11 files passed, 155 tests passed and none skipped. If 49 are skipped, check that both variables appear on the same line as npm test.
+
+#### 4. Stop after testing and restart next time
+
+```bash
+sudo docker stop queueless-test-mongo
+```
+
+For the next run, start the retained container and repeat steps 2 and 3.
+
+```bash
+sudo docker start queueless-test-mongo
+```
+
+The tests create and drop randomly named databases on loopback without authentication. They ignore the application’s `MONGODB_URI`. The database-free health check simulates a successful ping.
+
+If the container name is already in use, check `sudo docker ps -a --filter name=queueless-test-mongo`. For a running test container, resume at step 2. For a stopped one, use the start command in step 4. If MongoDB stays unavailable, inspect `sudo docker logs queueless-test-mongo`.
+
+### Manual API checks
+
+Start the backend before running these separate HTTP checks.
 
 ```sh
 curl -i http://localhost:5000/api/v1/health
@@ -158,3 +251,11 @@ curl -i -H 'Content-Type: application/json' -d '{' http://localhost:5000/api/v1/
 For an outage test, stop only a disposable test database after startup. Repeat the health request and expect HTTP 503 with `data.database` set to `unavailable`. Running `PORT=0 npm start` should exit with code 1 and identify PORT.
 
 See the [technical report (Word)](QueueLess-Technical-Report.docx) for requirements, architecture and verified behaviour. The [development log](DEVELOPMENT.md) records test results and decisions by module.
+
+## Git and GitHub workflow
+
+Start each module on a short-lived branch such as `feature/staff-invitations`. Open a pull request into `backend` or, for frontend work, `frontend`. At a phase milestone, open a separate pull request from the integration branch into `main`. Review the changes before merging, retain the integration branch and synchronise local branches afterwards.
+
+Use `type(scope): summary` for focused commits and pull request titles. The scope is optional. Choose `feat`, `fix`, `docs`, `test`, `refactor`, `chore` or `ci`. For example, `test(api): verify cross-organisation isolation`.
+
+See the [contribution guide](CONTRIBUTING.md) for branch targets, first publication, command examples, secret checks, the pull request template and post-merge synchronisation.

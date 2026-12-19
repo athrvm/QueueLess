@@ -1,3 +1,4 @@
+const { supportsTransactions } = require('../config/db');
 const bcrypt = require('bcrypt');
 const mongoose = require('mongoose');
 const User = require('../models/User');
@@ -5,8 +6,7 @@ const Organisation = require('../models/Organisation');
 
 async function registerOrganisation({ admin, organisation }) {
   // Standalone servers cannot commit a multi-document transaction.
-  const topology = await mongoose.connection.db.command({ hello: 1 });
-  if (!topology.setName && topology.msg !== 'isdbgrid') return { unavailable: true };
+  if (!await supportsTransactions()) return { unavailable: true };
 
   // Hash once, outside the transaction, so retries do not repeat the expensive work.
   const passwordHash = await bcrypt.hash(admin.password, 12);

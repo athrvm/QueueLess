@@ -9,4 +9,6 @@ const userSchema = new mongoose.Schema({
   isActive: { type: Boolean, default: true },
 }, { timestamps: true });
 
+userSchema.index({ organisation: 1, role: 1, createdAt: -1, _id: -1 });
+
 module.exports = mongoose.model('User', userSchema);

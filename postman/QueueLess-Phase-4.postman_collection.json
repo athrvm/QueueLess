@@ -1,0 +1,2292 @@
+{
+  "info": {
+    "name": "QueueLess – Phase 4 staff management",
+    "description": "Use a disposable local database. Run all six folders in order with cookies enabled. The run signs out the current session and creates two organisations, four users and three invitations. Keep run results private. No email is sent.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api/v1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "4.1  Setup and token properties",
+      "description": "Start here. The collection uses an isolated test database supplied by you. The token and password use local run variables. Keep cookies enabled.",
+      "item": [
+        {
+          "name": "200  Initialise run and clear session",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('runId', pm.variables.replaceIn('{{$guid}}'));",
+                  "pm.variables.set('demoPassword', pm.variables.replaceIn('{{$guid}}')+'!Aa9');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "201  Create alpha organisation",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/organisations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"admin\": {\n    \"name\": \"alpha\",\n    \"email\": \"alpha-{{runId}}@example.org\",\n    \"password\": \"{{demoPassword}}\"\n  },\n  \"organisation\": {\n    \"name\": \"alpha Clinic\",\n    \"slug\": \"alpha-{{runId}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);",
+                  "save('alphaId', resultData.organisation.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "201  Create beta organisation",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/organisations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"admin\": {\n    \"name\": \"beta\",\n    \"email\": \"beta-{{runId}}@example.org\",\n    \"password\": \"{{demoPassword}}\"\n  },\n  \"organisation\": {\n    \"name\": \"beta Clinic\",\n    \"slug\": \"beta-{{runId}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);",
+                  "save('betaId', resultData.organisation.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "201  Register customer",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Visitor\",\n  \"email\": \"visitor-{{runId}}@example.org\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Sign in as alpha",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alpha-{{runId}}@example.org\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "201  Invite worker",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"worker-{{runId}}@example.org\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);",
+                  "pm.test('Single secret and 24-hour lifetime', function () {",
+                  "  pm.expect(resultData.token).to.match(/^[0-9a-f]{64}$/);",
+                  "  pm.expect(resultData.invitation.status).to.eql('pending');",
+                  "  pm.expect(pm.response.text()).not.to.include('tokenHash');",
+                  "  pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');",
+                  "  pm.expect(Date.parse(resultData.invitation.expiresAt)-Date.parse(resultData.invitation.createdAt)).to.be.within(86340000,86400000);",
+                  "});",
+                  "save('token', resultData.token);",
+                  "save('tokenId', resultData.invitation.id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4.2  Owner creates invitations",
+      "description": "Check duplicates, an existing account, privilege injection and token independence.",
+      "item": [
+        {
+          "name": "201  Invite spare",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"spare-{{runId}}@example.org\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);",
+                  "pm.test('Single secret and 24-hour lifetime', function () {",
+                  "  pm.expect(resultData.token).to.match(/^[0-9a-f]{64}$/);",
+                  "  pm.expect(resultData.invitation.status).to.eql('pending');",
+                  "  pm.expect(pm.response.text()).not.to.include('tokenHash');",
+                  "  pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');",
+                  "  pm.expect(Date.parse(resultData.invitation.expiresAt)-Date.parse(resultData.invitation.createdAt)).to.be.within(86340000,86400000);",
+                  "});",
+                  "save('spare', resultData.token);",
+                  "save('spareId', resultData.invitation.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "409  Check independent secrets and reject duplicate",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"worker-{{runId}}@example.org\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(false));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);",
+                  "pm.test('Different invitation tokens', () => pm.expect(val('token')).not.to.eql(val('spare')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "409  Existing customer cannot be invited",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"visitor-{{runId}}@example.org\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(false));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400  Cannot set admin role",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nobody@example.org\",\n  \"role\": \"admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(false));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403  Untrusted origin denied",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations"
+              ]
+            },
+            "header": [
+              {
+                "key": "Origin",
+                "value": "https://untrusted.example"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nobody@example.org\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(false));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4.3  Preview and validate",
+      "description": "Preview without signing in. Expiry is checked by the server. A separate integration test ages the record.",
+      "item": [
+        {
+          "name": "200  Sign out",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Preview organisation",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/invitations/validate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations",
+                "validate"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);",
+                  "pm.test('Minimal valid preview', function () {",
+                  " pm.expect(Object.keys(resultData).sort()).to.eql(['expiresAt','organisationName']);",
+                  " pm.expect(resultData.organisationName).to.eql('alpha Clinic');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Preview again without consuming",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/invitations/validate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations",
+                "validate"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "400  Malformed token",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/invitations/validate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations",
+                "validate"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"broken\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(false));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "410  Unknown token",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/invitations/validate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations",
+                "validate"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"0000000000000000000000000000000000000000000000000000000000000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 410\", () => pm.response.to.have.status(410));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(false));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4.4  Accept and sign in",
+      "description": "One request creates the staff member and accepts their invitation.",
+      "item": [
+        {
+          "name": "400  Reject injected organisation",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/invitations/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations",
+                "accept"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{token}}\",\n  \"name\": \"Sam Rai\",\n  \"password\": \"{{demoPassword}}\",\n  \"organisation\": \"{{betaId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(false));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "201  Accept invitation",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/invitations/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations",
+                "accept"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{token}}\",\n  \"name\": \"Sam Rai\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);",
+                  "pm.test('Role and organisation are server assigned', function () {",
+                  " pm.expect(resultData.user.role).to.eql('staff');",
+                  " pm.expect(resultData.user.organisation).to.eql(val('alphaId'));",
+                  " pm.expect(resultData.user.email).to.eql('worker-'+val('runId')+'@example.org');",
+                  " pm.expect(resultData.user).not.to.have.property('passwordHash');",
+                  "});",
+                  "save('workerId',resultData.user.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "401  No implicit login",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(false));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "410  Replay denied",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/invitations/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations",
+                "accept"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{token}}\",\n  \"name\": \"Sam Rai\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 410\", () => pm.response.to.have.status(410));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(false));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Sign in as worker",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"worker-{{runId}}@example.org\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Staff account and membership",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);",
+                  "pm.test('Same staff member', function () {",
+                  " pm.expect(resultData.user.id).to.eql(val('workerId'));",
+                  " pm.expect(resultData.user.organisation).to.eql(val('alphaId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4.5  Staff directory and invitation management",
+      "description": "Inspect the active roster, revoke a spare invitation and reissue it.",
+      "item": [
+        {
+          "name": "200  Sign in as alpha",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alpha-{{runId}}@example.org\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Staff directory",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/staff?page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "staff"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);",
+                  "pm.test('One safe staff record', function () {",
+                  " pm.expect(resultData.staff.length).to.eql(1);",
+                  " pm.expect(resultData.staff[0].id).to.eql(val('workerId'));",
+                  " pm.expect(Object.keys(resultData.staff[0]).sort()).to.eql(['createdAt','email','id','isActive','name']);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Invitation history",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/invitations?page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);",
+                  "pm.test('Pending and accepted, no token fields', function () {",
+                  " pm.expect(resultData.invitations.map(i => i.status).sort()).to.eql(['accepted','pending']);",
+                  " resultData.invitations.forEach(i => pm.expect(Object.keys(i).sort()).to.eql(['createdAt','email','expiresAt','id','status']));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "409  Accepted invitation cannot be revoked",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/invitations/{{tokenId}}/revoke",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations",
+                "{{tokenId}}",
+                "revoke"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(false));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Revoke pending invitation",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/invitations/{{spareId}}/revoke",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations",
+                "{{spareId}}",
+                "revoke"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);",
+                  "pm.test('Revoked', () => pm.expect(resultData.invitation.status).to.eql('revoked'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "410  Old token is unusable",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/invitations/validate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations",
+                "validate"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{spare}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 410\", () => pm.response.to.have.status(410));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(false));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "201  Invite spare",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"spare-{{runId}}@example.org\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);",
+                  "pm.test('Single secret and 24-hour lifetime', function () {",
+                  "  pm.expect(resultData.token).to.match(/^[0-9a-f]{64}$/);",
+                  "  pm.expect(resultData.invitation.status).to.eql('pending');",
+                  "  pm.expect(pm.response.text()).not.to.include('tokenHash');",
+                  "  pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');",
+                  "  pm.expect(Date.parse(resultData.invitation.expiresAt)-Date.parse(resultData.invitation.createdAt)).to.be.within(86340000,86400000);",
+                  "});",
+                  "save('replacement', resultData.token);",
+                  "save('replacementId', resultData.invitation.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Confirm new token works",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/invitations/validate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations",
+                "validate"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{replacement}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);",
+                  "pm.test('Rotated secret', () => pm.expect(val('replacement')).not.to.eql(val('spare')));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4.6  Permissions and cross-organisation isolation",
+      "description": "Use another owner, staff, customer and anonymous sessions to verify access boundaries.",
+      "item": [
+        {
+          "name": "200  Sign in as beta",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"beta-{{runId}}@example.org\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Other owner sees no staff",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/staff",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "staff"
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);",
+                  "pm.test('Empty tenant result', () => pm.expect(resultData.staff).to.eql([]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Other owner sees no invitations",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations"
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);",
+                  "pm.test('Empty tenant result', () => pm.expect(resultData.invitations).to.eql([]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "404  Other owner cannot revoke",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/invitations/{{replacementId}}/revoke",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations",
+                "{{replacementId}}",
+                "revoke"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(false));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Invitation survived foreign request",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/invitations/validate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations",
+                "validate"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{replacement}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Sign in as worker",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"worker-{{runId}}@example.org\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403  Staff cannot register an organisation",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/organisations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"admin\": {\n    \"name\": \"Denied\",\n    \"email\": \"denied-{{runId}}@example.org\",\n    \"password\": \"{{demoPassword}}\"\n  },\n  \"organisation\": {\n    \"name\": \"Denied\",\n    \"slug\": \"denied-{{runId}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(false));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403  Staff cannot invite",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nobody@example.org\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(false));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403  Staff cannot view owner settings",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/organisations/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "organisations",
+                "me"
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(false));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403  Staff cannot list invitations",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations"
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(false));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403  Staff cannot view owner roster",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/staff",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "staff"
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(false));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Sign in as visitor",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"visitor-{{runId}}@example.org\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403  Customer cannot revoke",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/invitations/{{replacementId}}/revoke",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations",
+                "{{replacementId}}",
+                "revoke"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(false));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403  Customer cannot invite",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nobody@example.org\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(false));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Sign in as alpha",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alpha-{{runId}}@example.org\",\n  \"password\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Revoke remaining test token",
+          "request": {
+            "method": "PATCH",
+            "url": {
+              "raw": "{{baseUrl}}/invitations/{{replacementId}}/revoke",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations",
+                "{{replacementId}}",
+                "revoke"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "200  Sign out",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(true));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "401  Anonymous list denied",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/staff",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "staff"
+              ]
+            },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(false));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "401  Anonymous creation denied",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{baseUrl}}/invitations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invitations"
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nobody@example.org\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Expected success flag\", () => pm.expect(body.success).to.eql(false));",
+                  "const resultData = body.data;",
+                  "const val = key => pm.variables.get(key);",
+                  "const save = (key, value) => pm.variables.set(key, value);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
