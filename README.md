@@ -27,6 +27,30 @@ Startup requires exactly 64 hexadecimal characters for JWT_SECRET. Run `npm star
 
 See the [Postman index](postman/README.md) for all eight phase guides and importable collections. Start with [Phase 1 readiness and HTTP checks](postman/Phase-1.md) or [Phase 2 authentication](postman/Phase-2.md).
 
+## Code0 development experience
+
+I used [Code0 in VS Code](https://marketplace.visualstudio.com/items?itemName=frigga.code0) with the Codex provider to review the backend before frontend integration. The findings below were checked separately against the repository and its tests. See the [Code0 activity record](CODE0.md) for the tasks, outcomes and test command.
+
+### 1. Trace authentication for React integration
+
+- **Task and assistance** — Code0 traced login, current-user retrieval and logout through the routes, middleware and session utilities. It identified the HttpOnly session cookie and the need for credentialed requests.
+- **Separate verification** — Checked the route and [session utility](backend/src/utils/session.js). The [login](backend/tests/login.test.js), [middleware](backend/tests/auth.middleware.test.js) and [logout](backend/tests/logout.test.js) suites cover cookie issuance, authenticated requests and rejection after logout.
+- **Outcome** — The React integration checklist calls for `credentials: 'include'`, session restoration through `GET /auth/me`, and clearing client user state after a successful logout.
+
+### 2. Review the Socket.IO walkthrough
+
+- **Task and assistance** — Code0 compared the guide with the socket handlers and terminal listener. It confirmed the handshake path, event names and argument shapes. It spotted an undefined cancellation variable and unclear acknowledgement and reconnection steps.
+- **Separate verification** — Compared the [handlers](backend/src/sockets/realtime.js) and [terminal listener](backend/scripts/watch-live.js) with the guide. The [live integration tests](backend/tests/realtime.test.js) cover subscription replies, private position updates and reconnecting with real Socket.IO clients.
+- **Outcome** — The [updated walkthrough](postman/Phase-8.md) names the rejoined ticket used for cancellation and explains how Postman subscription replies and terminal acknowledgements differ. It also distinguishes reconnecting in Postman from automatic reconnects in the terminal listener.
+
+### 3. Trace concurrent staff calls
+
+- **Task and assistance** — Code0 identified the transaction, the partial unique index that limits each queue to one called ticket, and the audit write inside the same transaction.
+- **Separate verification** — The [concurrent-call test](backend/tests/queue-operations.test.js#L126) checks for one HTTP 200, one HTTP 409 and one audit event while the second ticket remains waiting. It also checks that MongoDB rejects an attempt to mark the second ticket called.
+- **Outcome** — The staff UI can refresh the current ticket after a competing call returns 409.
+
+Separate verification against a disposable MongoDB replica set passed 55 authentication and Socket.IO tests and all 10 staff queue operations tests.
+
 ## Register a customer
 
 With the server running, send this JSON from Postman or use a terminal.

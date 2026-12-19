@@ -186,3 +186,9 @@ Updated the README, [live-event guide](postman/Phase-8.md), Postman collection a
 Added importable Postman collections for Phases 1 and 2 and standalone guides for Phases 1–3. Moved the existing Phase 3 walkthrough to its own file and indexed all eight phases in postman/README.md.
 
 Newman passed 5 requests and 14 assertions for Phase 1, 16 requests and 38 assertions for Phase 2, and 29 requests and 68 assertions for Phase 3 against the current API on a disposable MongoDB replica set. The separate Phase 1 outage check returned HTTP 503 after stopping that test database.
+
+## Code0 review follow-up
+
+Recorded two distinct Code0 activities in the README covering the authentication trace and the Socket.IO guide review. Updated the live-event guide to identify the rejoined ticket for cancellation and clarify acknowledgements, subscription failures and reconnection. A separate Vitest run passed all 55 checks across login, authentication middleware, logout and live Socket.IO on a disposable MongoDB replica set.
+
+Added the third Code0 activity to README.md and CODE0.md. The review traced the staff call transaction, partial unique index and audit write. A separate replica-set run passed all 10 staff queue operations tests, including simultaneous calls and rollback after an audit write failure.

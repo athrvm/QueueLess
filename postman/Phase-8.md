@@ -28,14 +28,14 @@ unset QUEUELESS_PASSWORD
 
 Open a second terminal for the assigned staff account. Set its email and the same queue ID. Leave `QUEUELESS_ENTRY_ID` unset so this account refreshes queue statistics on connection. For the owner’s organisation view, set `QUEUELESS_ORGANISATION_ID` to the organisation ID. The default server URL is `http://localhost:5000`. Set `QUEUELESS_URL` if your server uses a different origin.
 
-The listener signs in over HTTP, keeps the cookie in memory and prints subscription replies, REST snapshots and events. Press **Ctrl+C** to stop it. If your session expires, restart it so it can sign in again.
+The listener signs in over HTTP, keeps the cookie in memory and prints subscription replies, REST snapshots and events. It uses Socket.IO acknowledgements and prints the result of each subscription attempt. Check each result for `ok: true`. The listener still attempts the REST snapshot if a subscription is rejected. Press **Ctrl+C** to stop it. If your session expires, restart it so it can sign in again.
 
 ### Option B — Watch from Postman
 
 1. Use **POST** [Login](http://localhost:5000/api/v1/auth/login) with the test account’s email and password. Read the session cookie from the response.
 2. Create **New → Socket.IO**. Enter `ws://localhost:5000` and set **Settings → Handshake path** to `/api/v1/socket.io`. Use Socket.IO client version 4 if prompted. See [Postman Socket.IO settings](https://learning.postman.com/latest-v-12/docs/use/send-requests/protocols/websocket/add-details-websocket).
 3. In **Headers**, set `Cookie` to `queueless_session=<value>` for this test session. Include only the cookie pair. Keep the value private and out of saved shared requests. Connect. The Socket.IO namespace is `/`.
-4. In **Events**, listen for `subscription:result`, `queue:updated` and `customer:position`. In the message composer, send the event name with the JSON argument shown below. With no acknowledgement callback, the server returns `subscription:result`. Wait for `ok: true` before triggering changes.
+4. In **Events**, listen for `subscription:result`, `queue:updated` and `customer:position`. In the message composer, send the event name with the JSON argument shown below. This Postman flow sends the event without an acknowledgement callback, so the server replies with `subscription:result`. Check for `ok: true` before triggering changes.
 5. Leave the live tab open and use a separate HTTP tab to run the REST action. Create distinct live tabs for an assigned staff member and a customer if comparing deliveries.
 
 ## 8.1 Shared HTTP listener
@@ -76,7 +76,7 @@ Trigger each action while an eligible listener watches `queue:updated`. Send JSO
 | Assigned staff **POST** `/queues/{{queueId}}/call-next` | `{}` | `called` |
 | Assigned staff **PATCH** `/entries/{{entryA}}/complete` | `{}` | `completed` |
 | After calling B, assigned staff **PATCH** `/entries/{{entryB}}/skip` | `{}` | `skipped` |
-| Customer cancels their own waiting ticket via **PATCH** `/entries/{{entryId}}/cancel` | `{}` | `cancelled` |
+| Customer A rejoins, saves the new `data.entry.id` as `entryARejoined` and sends **PATCH** `/entries/{{entryARejoined}}/cancel` while waiting | `{}` | `cancelled` |
 | Owner **PATCH** `/queues/{{queueId}}/status` | `{"status":"paused"}` | `paused` |
 | Owner **PATCH** `/queues/{{queueId}}/status` | `{"status":"active"}` | `resumed` |
 
@@ -101,8 +101,8 @@ A receives an update for A’s own ticket, with status `called` and `position: n
 ## 8.7 Reconnect and refresh
 
 1. Disconnect an eligible live client and make a REST change from a separate session.
-2. Reconnect with a valid cookie, send your subscription events again and wait for successful replies. The terminal listener does this on every connect.
-3. Read **GET** `/entries/{{entryId}}` for a customer or **GET** `/queues/{{queueId}}/statistics` for assigned staff or the owner. Confirm the state reflects the change made while disconnected.
+2. In Postman, click **Connect** again with a valid cookie, resend your subscription events and check for `ok: true`. The terminal listener resends subscriptions on each connection, including automatic reconnects after a transport interruption. If you stopped it with **Ctrl+C**, start it again.
+3. Read **GET** `/entries/{{entryB}}` as Customer B, or **GET** `/queues/{{queueId}}/statistics` as assigned staff or the owner. Use an entry that belongs to the connected customer. Confirm the state reflects the change made while disconnected.
 4. Trigger another write and verify live updates resume. Socket delivery is best effort on a single backend instance. REST provides the current state after a gap.
 
 ## 8.8 Verify with multiple clients
