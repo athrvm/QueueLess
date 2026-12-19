@@ -1,0 +1,97 @@
+# Development log
+
+## 19 December 2026 — Phase 1 · Backend foundation
+
+Completed the CommonJS Express app, HTTP server, validated environment, MongoDB lifecycle, security headers, single-origin credentialed CORS, request logging, JSON size limit, readiness route and shared error responses. The HTTP server can host Socket.IO later. CORS controls browser access and does not provide authorisation or CSRF protection.
+
+- Node 22.22.1 and npm 9.2.0. No existing project files. Git did not recognise the workspace as a repository.
+- Fixed origin validation to accept localhost and handle malformed URLs safely. Replaced Jest with Vitest after the suggested Jest downgrade retained 18 moderate dependency findings. Final npm audit reported zero vulnerabilities.
+- Vitest and Supertest passed 13/13 checks covering configuration, allowed and untrusted origins, security headers, readiness, 404, malformed and oversized JSON, and sanitised 500 responses.
+- Live test with a checksum-verified temporary MongoDB 8.0.16 on loopback port 27943 and HTTP port 51943. Confirmed startup, 200 health, 404 unknown route, 400 malformed JSON and 503 after database shutdown. SIGTERM closed the server cleanly. Offline startup and invalid PORT each exited with code 1.
+- The temporary database was stopped. Local development requires MongoDB or a configured Atlas URI. No persistent service or Atlas deployment was configured.
+
+## 19 December 2026 — Module 2.1 · Customer registration
+
+Added POST /api/v1/auth/register, the User model, a strict Zod validator, controller, service and registration tests. The server assigns the customer role, leaves organisation null and waits for the unique email index before listening. Duplicate inserts return 409. Other write failures use the existing central handler.
+
+- bcrypt uses cost 12. The validator preserves whitespace and rejects passwords under 12 code points, blank passwords and inputs over 72 UTF-8 bytes. The response uses an explicit field list.
+- express-rate-limit allows ten attempts per IP per 15 minutes. Counters reset on restart. Review shared IPs and proxy settings before deployment. The explicit 409 reveals whether an address is registered.
+- npm reported zero known vulnerabilities at installation. The database-free run passed 28 checks and skipped three integration cases. With temporary MongoDB 8.0.16 on loopback port 27943, all 31 passed, including all 13 foundation tests.
+- Confirmed hidden hashes, exact password comparison, rejection of privileged fields, the byte boundary, sanitised write failures and 429 responses. Three simultaneous email variants yielded one 201, two 409s and one record.
+- Updated the README and Word report. Registration creates no session. Administrator registration awaits approval for Module 2.2.
+
+## 19 December 2026 — Module 2.2 · Organisation administrator registration
+
+POST /api/v1/organisations creates an active organisation and a new admin in one transaction. Strict nested schemas reject client-supplied roles and ownership fields. Registration routes share credential validation and one per-process IP limit. No new dependencies.
+
+- Added a unique normalised slug index. Startup waits for both model indexes. Removed a redundant User.init() call from the readiness ping.
+- Hash passwords before opening the transaction. Save the user first and the organisation second using the same session. A slug conflict rolls back the user. Existing customers cannot be converted into administrators through this endpoint.
+- The first standalone check returned 500 because the driver rewrote the transaction error. The service now checks MongoDB topology with hello before hashing. Retesting confirmed 503, zero partial records, customer 201 and health 200.
+- MongoDB 8.0.16 single-node replica set on loopback port 27945. All 51 tests passed after the fix. Two simultaneous slug claims produced one 201, one 409 and a single linked pair. Without MongoDB, 44 tests passed and seven integration tests were skipped.
+- Updated the README and technical report. The temporary servers were stopped. A persistent transaction-capable deployment is still required for ongoing use. No session is created. Module 2.3 (login) awaits approval.
+
+## 19 December 2026 — Module 2.3 · Login
+
+POST /api/v1/auth/login accepts JSON email and password only. Normalise the email, preserve password spaces and reject passwords beyond bcrypt’s 72-byte boundary. Use a cost-12 dummy comparison for unknown accounts. Unknown users, wrong passwords and inactive accounts share a generic 401 response.
+
+- Added jsonwebtoken. The local ignored .env contains a generated 32-byte secret. Startup validates 64 hex characters. No signing key is included in the template. npm reported zero known vulnerabilities on installation.
+- HS256 signs the user ID and timestamps. The one-hour host-only cookie uses HttpOnly, SameSite=Lax, Path=/api/v1 and production Secure. Only public account fields appear in JSON. Login requires JSON and checks supplied origins. The ten-failure limit per IP per 15 minutes is process-local and separate from registration.
+- All 68 tests passed with a disposable MongoDB 8.0.16 replica set. The database-free run passed 58 and skipped ten. Verified customer and administrator login, production cookie flags, signature and expiry at the expiry timestamp, inactive and invalid credentials, blocked origins, validation and rate limiting. Verified local configuration without displaying the secret.
+- Tests inspected HTTP responses via Supertest. Browser deployment remains untested. Lax cookies require same-site frontend and API hosting for browser API calls. The temporary database was stopped. Authentication middleware, logout and current-user retrieval remain pending.
+
+README and Word report updated. Awaiting approval for Module 2.4.
+
+## 19 December 2026 — Module 2.4 · Authentication middleware
+
+Added requireAuth(config) as a route-level middleware chain using cookie-parser. Moved the login cookie name, lifetime, signing and verification into src/utils/session.js. Public endpoints remain unchanged. No production test endpoint was added.
+
+- Accept the login cookie only. Check HS256, expiry, issue time, maximum age and ObjectId format before querying MongoDB. Ignore any role or organisation claims. Read the active account on every protected request and attach only public fields to req.user.
+- Invalid sessions and missing or inactive accounts return the same 401. Database failures reach the central error handler. Protected responses use no-store. npm reported zero known vulnerabilities when installing cookie-parser.
+- All 89 tests passed on a temporary MongoDB 8.0.16 replica set. The database-free suite passed 75 and skipped 14. The 21 new tests covered invalid cookies, expiry, unsupported algorithms, login cookie reuse, account changes, deactivation, missing accounts, sanitised errors and isolation of the test route.
+- Updated the README and technical report. Protected-route behaviour was tested through Supertest. Role checks, tenant isolation and CSRF checks for future private writes remain separate responsibilities. Logout and the current-user endpoint are pending.
+
+Awaiting approval for Module 2.5, logout.
+
+## 19 December 2026 — Module 2.5 · Logout
+
+Added POST /api/v1/auth/logout. Login and logout share the cookie scope and security flags. Only login sets a positive lifetime. Logout uses Express clearCookie and returns HTTP 200 even if the cookie is absent or stale. No dependencies were added.
+
+- The controller accepts the configured origin or a JSON request without an Origin header. It rejects foreign and null origins and origin-free forms before sending any cookie expiry. Responses use no-store.
+- The database-free suite passed 85 checks and skipped 15. All 100 tests passed on a disposable MongoDB 8.0.16 replica set. Ten logout tests cover cookie expiry, production settings, stale cookies, cross-site requests and HTTP methods. One integration test uses two Supertest clients and a protected test route.
+- The signed-in client retained access after a blocked request and received 401 after successful logout. Repeating logout returned 200. The other client retained access. A previously copied token can still work until expiry because there is no server-side revocation list.
+- Updated the README and Word report. Browser and Postman behaviour was not manually tested. Module 2.6, current-user retrieval, awaits approval.
+
+## 19 December 2026 — Module 2.6 · Current user and Phase 2 review
+
+GET /api/v1/auth/me runs requireAuth(config) and returns the current user's id, name, email, role and organisation in data.user. The controller reuses req.user. One active-user lookup supplies the response and the request does not issue a replacement cookie. No new dependencies.
+
+- Replaced the test-only protected route with the real endpoint in tests/auth.middleware.test.js. Verified customer and administrator responses, including null versus a linked organisation ID. Supplying the other account's ID in a query did not switch identities. Exact field checks exclude tokens, password hashes and internal fields.
+- A single Supertest client received 401 before login, 200 after login and 401 after logout. Repeated requests retained the session. The endpoint reflected database updates, rejected inactive and missing accounts and returned no-store. Invalid and expired cookies were rejected before looking up a user.
+- The full suite passed 102/102 on a temporary MongoDB 8.0.16 replica set. Without MongoDB, 86 passed and 16 integration cases were skipped. The Phase 2 regression checks cover both registration flows, bcrypt storage, credential rejection, cookie issuance and expiry, protected access and logout.
+- Updated the README and Word report. Browser and manual Postman testing remain unverified. Logout clears the current cookie without revoking previously copied tokens. Staff onboarding and organisation management remain outside Phase 2.
+
+Phase 2 backend acceptance checks passed. Awaiting approval for Phase 3.
+
+## 19 December 2026 — Phase 3 · Organisation management
+
+### 3.1 Access control
+
+Added role.middleware.js with a reusable role check and an owner filter derived from the current user. The private query must match organisation ID, owner ID and active status. Five focused checks passed. Customers and staff cannot use owner endpoints. A staff fixture exercises denial before invitations exist.
+
+### 3.2 Private organisation
+
+Added GET /api/v1/organisations/me to separate private fields from the public ID route. Four endpoint tests passed, including two independent owners, ignored query IDs, incorrect ownership and inactive records.
+
+### 3.3 Updates
+
+PATCH /api/v1/organisations/:id checks the target ID, JSON content type and browser origin. A single filtered update validates allowed fields and preserves omitted values. All nine read and update tests passed. Verified failed cross-tenant writes, no changes on slug collision and rejection of owner or status changes.
+
+### 3.4 Public discovery
+
+GET /api/v1/organisations and GET /api/v1/organisations/:id return active profiles with an explicit field list. Added an index for active records ordered by name and ID. Search treats punctuation literally. Substring search may scan many active records at scale.
+
+### Verification
+
+- All 120 Vitest checks passed with a temporary MongoDB 8.0.16 replica set. The default run passed 93 and skipped 27 integration cases.
+- Newman executed all 29 requests and 68 assertions in the four Postman folders with zero failures against the local API. The desktop Postman UI was not exercised. The collection creates test records and changes the active login. Use a disposable database.
+- Updated the README, manual Postman guide and Word report. No application dependencies added. Phase 4 staff management awaits approval.
