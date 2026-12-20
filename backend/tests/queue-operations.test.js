@@ -143,12 +143,19 @@ describe.runIf(process.env.TEST_REPLICA_PORT)('Phase 7 staff queue operations', 
     await call(staff, desk).expect(200);
     await Queue.updateOne({ _id: desk.id }, { status: 'paused' });
     await call(staff, desk).expect(409);
+    const board = api + '/queues/' + desk.id + '/display';
+    const publicView = await request(app).get(board).expect(200);
+    expect(publicView.body.data).toEqual({
+      name: desk.name, organisation: org.name, status: 'paused',
+      waiting: 1, currentlyServing: 'CS001', recent: [],
+    });
     const completed = await finish(staff, first, 'complete').expect(200);
     expect(completed.body.data.entry).toMatchObject({ status: 'completed', completedAt: expect.any(String) });
     await Queue.updateOne({ _id: desk.id }, { status: 'active' });
     await call(staff, desk).expect(200);
     const skipped = await finish(staff, second, 'skip').expect(200);
     expect(skipped.body.data.entry).toMatchObject({ status: 'skipped', skippedAt: expect.any(String) });
+    expect((await request(app).get(board).expect(200)).body.data.recent).toEqual(['CS002', 'CS001']);
     expect((await call(staff, desk).expect(200)).body.data.entry).toBeNull();
   });
 

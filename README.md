@@ -4,6 +4,14 @@ QueueLess lets customers join a virtual queue and follow their ticket in real ti
 
 [Run QueueLess locally](documentation/README.md#run-locally) · [Run the tests](documentation/README.md#verify) · [Explore the Postman collections](postman/README.md)
 
+## Run the application
+
+QueueLess uses React, Vite and Tailwind CSS with an Express API, MongoDB and Socket.IO. Follow the [backend setup](documentation/README.md#run-locally) with a replica set, then [start the frontend](documentation/README.md#phase-9-react-frontend) in another terminal.
+
+![QueueLess sign-in screen](documentation/screenshots/login.png)
+
+[Mobile ticket](documentation/screenshots/ticket.png) · [Staff counter](documentation/screenshots/staff.png) · [Try the full workflow](documentation/README.md#walk-through-a-queue)
+
 ## Project documentation
 
 - [Setup, API reference and live updates](documentation/README.md)

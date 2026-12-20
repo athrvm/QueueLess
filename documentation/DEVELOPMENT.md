@@ -192,3 +192,23 @@ Newman passed 5 requests and 14 assertions for Phase 1, 16 requests and 38 asser
 Recorded two distinct Code0 activities in the README covering the authentication trace and the Socket.IO guide review. Updated the live-event guide to identify the rejoined ticket for cancellation and clarify acknowledgements, subscription failures and reconnection. A separate Vitest run passed all 55 checks across login, authentication middleware, logout and live Socket.IO on a disposable MongoDB replica set.
 
 Added the third Code0 activity to README.md and CODE0.md. The review traced the staff call transaction, partial unique index and audit write. A separate replica-set run passed all 10 staff queue operations tests, including simultaneous calls and rollback after an audit write failure.
+
+## Phase 9 — React frontend · 20 December 2026
+
+### 9.1–9.3 · Setup and authentication
+
+Added the Vite application under `frontend/`. React Router separates the public board and account screens from role-specific workspaces. Axios includes the session cookie. Client schemas mirror the server’s sign-in, registration, invitation, organisation and queue rules. Express still enforces access and validates writes.
+
+### 9.4–9.8 · Customer workflow
+
+Customers can search for organisations, open a profile, choose a queue and track a ticket. The ticket shows the current call, position and waiting count ahead. Leaving requires confirmation. The history lists previous and current tickets.
+
+### 9.9–9.11 · Admin and staff workflows
+
+Admins can edit organisation details, create and update queues, pause and resume service, review counts, invite staff, revoke invitations and assign staff. Assigned staff can see the waiting list and call, complete or skip tickets.
+
+### 9.12–9.14 · Live updates, display and responsive behaviour
+
+Authenticated queue screens resubscribe and refresh on connection. The independent public board polls a restricted display endpoint every five seconds. The existing queue operations test now asserts the entire public response during a pause and the order of recent calls after service. No protected staff route was opened to the public.
+
+The production build, four client validation tests and 179 backend tests passed. A Chromium workflow used five isolated sessions and checked mobile, tablet and desktop widths. It verified registration, settings, invitations, assignment, pause and resume, joining, live position changes, public display, completion, skipping, cancellation, history and logout. A startup issue and a registration timing problem in the test were corrected. See [setup, screenshots and verification](README.md#phase-9-react-frontend). Further browser and physical-device coverage belongs to Phase 10.
