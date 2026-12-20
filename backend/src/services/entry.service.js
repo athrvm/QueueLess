@@ -107,4 +107,29 @@ async function cancel(filter) {
   return { outcome: await QueueEntry.exists(filter) ? 'invalidState' : 'missing' };
 }
 
-module.exports = { discover, join, detail, history, cancel, present, tokenLabel };
+// Public screens only receive ticket labels. Keep staff and customer IDs private.
+async function display(id) {
+  const queue = await Queue.findOne({ _id: id, status: { $in: ['active', 'paused'] } }).lean();
+  if (!queue) return null;
+  const org = await Organisation.findOne({ _id: queue.organisation, isActive: true }).select('name').lean();
+  if (!org) return null;
+  const [snapshot] = await QueueEntry.aggregate([
+    { $match: { queue: queue._id, organisation: org._id } },
+    { $facet: {
+      waiting: [{ $match: { status: 'waiting' } }, { $count: 'total' }],
+      called: [{ $match: { status: 'called' } }, { $limit: 1 }],
+      recent: [
+        { $match: { status: { $in: ['completed', 'skipped'] }, calledAt: { $ne: null } } },
+        { $sort: { calledAt: -1, tokenNumber: -1 } }, { $limit: 5 },
+      ],
+    } },
+  ]);
+  return {
+    name: queue.name, organisation: org.name, status: queue.status,
+    waiting: snapshot.waiting[0]?.total ?? 0,
+    currentlyServing: snapshot.called.length ? tokenLabel(snapshot.called[0]) : null,
+    recent: snapshot.recent.map(tokenLabel),
+  };
+}
+
+module.exports = { display, discover, join, detail, history, cancel, present, tokenLabel };

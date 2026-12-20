@@ -4,6 +4,8 @@ The backend supports database readiness checks, customer and organisation regist
 
 ## Run locally
 
+Start the API below, then [launch the React frontend](#phase-9-react-frontend).
+
 Use Node.js 22.13 or later in the Node 22 series, npm and a reachable MongoDB instance.
 From the project root, run
 
@@ -248,6 +250,55 @@ Use the [manual live-event walkthrough](../postman/Phase-8.md), [HTTP trigger co
 | customer:position | The signed-in customer's entry ID, ticket, status, position and currently serving label. |
 
 On reconnect, resubscribe and refresh the relevant REST view. Socket messages are best effort, with an in-memory adapter for a single backend instance. The reverse proxy must forward requests and WebSocket upgrades for `/api/v1/socket.io`. [Socket.IO client path options](https://socket.io/docs/v4/client-options/#path)
+
+## Phase 9 React frontend
+
+Start the Express API using the setup above. Organisation registration, invitation acceptance, joining and serving need a [replica set](#register-an-organisation-and-its-administrator). In another terminal at the repository root, run
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Open [QueueLess](http://localhost:5173). The frontend defaults to `http://localhost:5000`. To change the API origin, copy `frontend/.env.example` to `frontend/.env`, set `VITE_API_ORIGIN` without a trailing slash or API path and restart Vite. Set the backend’s `CLIENT_ORIGIN` to the exact browser origin. Keep both URLs on the same site for the session cookie. Never put secrets in Vite variables.
+
+### Walk through a queue
+
+Use separate browser profiles for each account. Tabs in a single profile share the same login cookie.
+
+1. **Admin** — Register an organisation and sign in. Open Staff, create an invitation and privately share the one-time code. Save it before leaving the page. QueueLess does not send email.
+2. **Staff** — Choose Use a staff invitation, enter the code, set a name and password, then sign in.
+3. **Admin** — Create a queue with a short prefix such as GP. Tick the staff member and save assignments. Manage shows totals by ticket status. Pause stops joins and new calls while allowing the current service to finish. Organisation opens the public profile editor.
+4. **Customers** — Register two accounts. In each session, use Find a queue to search by name or slug. Open the organisation, join the same queue and keep each ticket visible. Check the positions are 1 and 2 on an empty queue.
+5. **Staff** — Open the assigned queue and select Call next. The first customer should see “It’s your turn” and the second should move to position 1. Complete the first ticket, call the second and choose Skip. Check both histories. Rejoin and leave a waiting queue to verify cancellation.
+6. **Public display** — Open Live board in a separate window. The shareable route `/display/:id` reads `GET /api/v1/queues/:id/display` every five seconds without requiring a login. Check the current token, queue status, waiting count and up to five previous calls. Customer and staff details stay private.
+
+[Desktop sign-in](screenshots/login.png) · [Mobile ticket](screenshots/ticket.png) · [Staff counter](screenshots/staff.png)
+
+### Client architecture and limitations
+
+React Router selects the dashboard from the authenticated role. The Express API remains responsible for authorisation. Axios sends the HTTP-only cookie and restores the session via `/auth/me`. Zod checks form input before submission. The password limit is 72 UTF-8 bytes, with a 12-character minimum for new accounts. Tailwind utilities and shared CSS tokens handle responsive layouts.
+
+The ticket, queue management and service screens subscribe to authorised queue rooms. Socket.IO reconnects trigger a new subscription and REST refresh. Periodic reads cover missed messages. The public display can lag by a polling interval. Ticket history uses the token and join time because labels can repeat across organisations. The web host must serve `index.html` on client routes for direct links and refreshes.
+
+### Frontend tests
+
+Run from `frontend/`. The first two commands need no API.
+
+```sh
+npm test
+npm run build
+```
+
+For the browser workflow, point the running API at a disposable replica-set database and start Vite. The test creates users, an organisation, an invitation, a queue and tickets. It leaves these records in that database. Repeated runs can trigger the registration rate limit. Install the test browser once, then run
+
+```sh
+npx playwright install chromium
+QL_TEST_URL=http://localhost:5173 npm run test:e2e
+```
+
+The test opens separate Chromium contexts and checks key screens at 320, 375, 768 and 1366 CSS pixels. Physical devices, Safari and Firefox still need verification.
 
 ## Verify
 

@@ -47,6 +47,13 @@ function entryRoutes(config) {
     success(res, 200, 'Public queues retrieved', await entries.discover(query.data));
   });
 
+  router.get('/queues/:id/display', parseId, async (req, res) => {
+    const display = await entries.display(req.resourceId);
+    if (!display) return fail(res, 404, 'Queue not found');
+    res.set('Cache-Control', 'no-store');
+    success(res, 200, 'Queue display retrieved', display);
+  });
+
   router.post('/queues/:id/join', customer, parseId, validateWrite, async (req, res) => {
     const result = await entries.join(req.resourceId, req.user.id);
     if (result.outcome !== 'created') return fail(res, ...joinFailures[result.outcome]);
