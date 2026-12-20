@@ -251,6 +251,19 @@ Use the [manual live-event walkthrough](../postman/Phase-8.md), [HTTP trigger co
 
 On reconnect, resubscribe and refresh the relevant REST view. Socket messages are best effort, with an in-memory adapter for a single backend instance. The reverse proxy must forward requests and WebSocket upgrades for `/api/v1/socket.io`. [Socket.IO client path options](https://socket.io/docs/v4/client-options/#path)
 
+## Reset and load realistic demo data
+
+For a clean local demonstration, stop the backend and confirm the database name in `backend/.env`. The command below **deletes the entire selected QueueLess database** and recreates it with fictional organisations, accounts, queues, tickets and audit events. It requires a MongoDB replica set. Keep `NODE_ENV` outside `production`.
+
+```sh
+cd backend
+node --env-file-if-exists=.env scripts/seed-demo.js --confirm-reset queueless
+```
+
+Replace `queueless` with the exact database name in `MONGODB_URI` if yours differs. The script refuses a mismatch. It prints one newly generated password for all demo accounts. Save that password privately because it is only shown on this run. Admin logins are `admin1@example.test` through `admin3@example.test`. Staff logins are `staff01@example.test` through `staff14@example.test`, and customer logins are `customer01@example.test` through `customer30@example.test`.
+
+The fictional data includes three organisations, fourteen queues, one assigned staff member per queue, seven tickets per queue, waiting and called tickets, completed tickets and matching audit events. The first two organisations each have five queues. Refresh or sign in again after the reset because previous account sessions refer to deleted users. Running the script again replaces the demo data and generates a new password.
+
 ## Phase 9 React frontend
 
 Start the Express API using the setup above. Organisation registration, invitation acceptance, joining and serving need a [replica set](#register-an-organisation-and-its-administrator). In another terminal at the repository root, run

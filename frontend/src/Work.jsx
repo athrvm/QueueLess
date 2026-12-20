@@ -268,7 +268,7 @@ function Assignments({ queue }) {
         path="/staff"
         empty="Invite staff from the Staff tab first."
         render={(s) => (
-          <label className="flex gap-3 items-center">
+          <label className="staff-option">
             <input
               type="checkbox"
               checked={ids.includes(s.id)}
@@ -282,7 +282,9 @@ function Assignments({ queue }) {
                 );
               }}
             />
-            {s.name} ({s.email})
+            <span>
+              {s.name} ({s.email})
+            </span>
           </label>
         )}
       />
