@@ -212,3 +212,15 @@ Admins can edit organisation details, create and update queues, pause and resume
 Authenticated queue screens resubscribe and refresh on connection. The independent public board polls a restricted display endpoint every five seconds. The existing queue operations test now asserts the entire public response during a pause and the order of recent calls after service. No protected staff route was opened to the public.
 
 The production build, four client validation tests and 179 backend tests passed. A Chromium workflow used five isolated sessions and checked mobile, tablet and desktop widths. It verified registration, settings, invitations, assignment, pause and resume, joining, live position changes, public display, completion, skipping, cancellation, history and logout. A startup issue and a registration timing problem in the test were corrected. See [setup, screenshots and verification](README.md#phase-9-react-frontend). Further browser and physical-device coverage belongs to Phase 10.
+
+## Phase 10 — Testing and quality assurance · 21 December 2026
+
+Verified the demo seed reset safeguards and the two browser recovery cases alongside the existing regression suite. All 180 backend tests across 15 files, four frontend validation tests and nine Playwright executions passed. Chromium, Firefox and WebKit each completed the five-session workflow, keyboard retry and expired-session checks. The Vite production build passed with ignored client directive warnings.
+
+Restored dependencies from both lockfiles and ran against disposable MongoDB replica sets. WebKit needed six local libraries and a temporary launcher that retained their search path. No application source or system package changes were required. See the [QA report](Phase-10-QA.md) for reproduction steps and remaining device and deployment checks. Phase 11 deployment has not started.
+
+## Phase 12 — Project documentation · 21 December 2026
+
+QueueLess runs locally. The screenshot walkthrough follows one ticket from the waiting list to the counter. The project README now links to focused setup, architecture, data model, API, verification and demonstration guides. Both reports are available as PDFs. Editable Word files stay local.
+
+Both lockfiles installed in a clean local copy with the npm cache. All four client validation tests passed and Vite built the production assets. The build reported ignored client directives and a removed dependency annotation. A fresh local MongoDB replica set supplied fictional records for the screenshots. The walkthrough confirmed that finishing GP003 and calling the next ticket updated GP004 on the customer screen and the public board. The full regression totals remain those recorded in Phase 10.

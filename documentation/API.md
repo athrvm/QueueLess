@@ -1,0 +1,205 @@
+# HTTP API and live events
+
+[Documentation](README.md) / API reference
+
+The local base URL is `http://localhost:5000/api/v1`. Use JSON for request bodies and keep cookies enabled. The server establishes identity from the session. Start with the [setup guide](SETUP.md) and use the [eight Postman collections](../postman/README.md) to inspect requests and responses.
+
+[Registration](#register-a-customer) · [Sessions](#log-in) · [Organisations](#phase-3-organisation-management) · [Staff](#phase-4-staff-management) · [Queues](#phase-5-queue-management) · [Customers](#phase-6-customer-queue-operations) · [Service](#phase-7-staff-queue-operations) · [Live events](#phase-8-socketio-integration)
+
+## Register a customer
+
+With the server running, send this JSON from Postman or use a terminal.
+
+```sh
+curl -i http://localhost:5000/api/v1/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Sam Rai","email":"sam@example.org","password":"Sample only 2026!"}'
+```
+
+Use a disposable test address and password. The API accepts only these three fields. Names are trimmed and limited to 100 characters. Emails are trimmed, lowercased and limited to 254 characters. Passwords must contain at least 12 Unicode code points, include a non-whitespace character and fit within 72 UTF-8 bytes. Spaces are preserved.
+
+HTTP 201 returns `data.user` with `id`, `name`, `email` and `role` (customer). There is no login cookie. Repeating the email returns 409. Invalid fields, including a supplied role, return 400. The eleventh attempt from one IP in 15 minutes returns 429. This limit is local to the running process.
+
+## Register an organisation and its administrator
+
+Use a transaction-capable MongoDB replica set or sharded cluster. A standalone server still supports customer registration and health checks, but organisation registration returns 503. A successful health check alone does not confirm transaction support.
+
+For a fresh local test instance with MongoDB installed, start a separate loopback server in one terminal and leave it running.
+
+```sh
+mongod --replSet rs0 --bind_ip 127.0.0.1 --port 27018 --dbpath "$(mktemp -d)"
+```
+
+In a second terminal, initialise this new instance once. Wait for the primary election before starting the backend from `backend/`.
+
+```sh
+mongosh --port 27018 --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27018"}]})'
+mongosh --port 27018 --eval 'db.hello().isWritablePrimary'  # wait for true
+MONGODB_URI='mongodb://127.0.0.1:27018/queueless?replicaSet=rs0' npm start
+```
+
+This temporary setup is for local testing only. For ongoing development use a persistent replica set or a transaction-capable Atlas deployment and set MONGODB_URI privately.
+
+```sh
+curl -i http://localhost:5000/api/v1/organisations \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "admin":{"name":"Jo Rai","email":"jo@example.org","password":"Example only 123!"},
+    "organisation":{"name":"ABC Clinic","slug":"abc-clinic","address":"Pune"}
+  }'
+```
+
+The administrator uses the customer credential rules and must have an unused email. Organisation name (1–100 characters) and slug (1–80) are required. Slugs are trimmed and lowercased, with ASCII letters, digits and single hyphens between words. Address (300 characters) and description (1,000) are optional. The server assigns the role and owner.
+
+HTTP 201 returns `data.user` and `data.organisation`. The user's organisation ID matches the new organisation and its owner is the new user. No session is issued. Invalid or additional fields return 400. A duplicate email or slug returns 409 and neither new record persists. Both registration routes share the ten-attempt limit per IP per 15 minutes (429).
+
+## Log in
+
+Register the sample customer above first. In Postman, send a JSON POST to `http://localhost:5000/api/v1/auth/login` or run this example with disposable credentials. Keep the returned cookie private.
+
+```sh
+curl -i http://localhost:5000/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"sam@example.org","password":"Sample only 2026!"}'
+```
+
+Expect HTTP 200 and `data.user` containing id, name, email, role and organisation (null for customers). The signed JWT is issued only in the host-only `queueless_session` cookie. Check the Cookies panel in Postman. It lasts one hour and uses HttpOnly, SameSite=Lax, Path=/api/v1 and Secure in production.
+
+Only email and password are accepted. A malformed body returns 400, invalid credentials or an inactive user 401, a disallowed Origin 403, and non-JSON input 415. After ten failed login attempts per IP in 15 minutes the process returns 429. This counter is independent of registration.
+
+Browser requests must use CLIENT_ORIGIN and include credentials. Use the same hostname locally for both ports. In production use HTTPS and same-site hosts such as app.example.org and api.example.org. Separate default Vercel and Render domains are cross-site, so browser requests between them will not carry a Lax cookie.
+
+## Check the current user
+
+After login, send `GET http://localhost:5000/api/v1/auth/me` in Postman using the same cookie jar and hostname. No request body, user ID or bearer header is required. A valid session returns HTTP 200. An example customer response follows.
+
+```json
+{
+  "success": true,
+  "message": "Current user retrieved",
+  "data": {
+    "user": {
+      "id": "6789abcdef0123456789abcd",
+      "name": "Sam Rai",
+      "email": "sam@example.org",
+      "role": "customer",
+      "organisation": null
+    }
+  }
+}
+```
+
+Administrators receive their organisation ID. Only the session identifies the account. Query parameters cannot select another user. A client can repeat the request after a page refresh to restore its signed-in view. The request does not extend the one-hour session or return the token or password hash.
+
+With an empty cookie jar, after logout or with an expired session, expect HTTP 401 and `{"success":false,"message":"Authentication required"}`. A server error is distinct from a signed-out session.
+
+## Log out
+
+After login, use the same Postman cookie jar and send `POST http://localhost:5000/api/v1/auth/logout` with **Body → raw → JSON** set to `{}`. Expect HTTP 200 and `{"success":true,"message":"Logout successful"}`. Check that Postman has removed `queueless_session` for this host. Repeating the request is safe even with a missing, invalid or expired cookie.
+
+Browser clients must include credentials and send the configured CLIENT_ORIGIN. No body is needed with that origin. A supplied foreign or null origin returns 403 without clearing the cookie. Clients without an Origin header must send a JSON body. This prevents a cross-site form from triggering logout.
+
+Logout expires the matching cookie on the current client. It does not revoke a copied JWT or log other devices out. A copied token may still authenticate an active account until its one-hour expiry. Repeat `GET /api/v1/auth/me` with the same client to confirm HTTP 401.
+
+## Protect a route
+
+Import `requireAuth` from `src/middleware/auth.middleware.js` and use it before a private handler, for example `router.get(path, requireAuth(config), handler)`. Supply the validated server configuration. Cookie parsing runs only on routes that opt in. Registration, login and health remain public.
+
+The middleware checks the HS256 signature, expiry, issue time, one-hour maximum age and user ID before querying MongoDB. It loads the current active user and assigns only id, name, email, role and organisation to `req.user`. A missing or invalid cookie, missing user or inactive account returns HTTP 401 with `{"success":false,"message":"Authentication required"}`. Database failures use the central error handler. Protected responses use `Cache-Control: no-store`.
+
+Authentication establishes identity. Private operations also require role and organisation checks. Review CSRF protection before exposing cookie-authenticated writes outside the local setup. The middleware tests exercise the real current-user route. Run `TEST_MONGO_PORT=27018 TEST_REPLICA_PORT=27018 npm test -- tests/auth.middleware.test.js` from `backend/` against the replica set above.
+
+## Phase 3 organisation management
+
+[Import the Postman collection](../postman/QueueLess-Phase-3.postman_collection.json) or [follow the manual guide with URLs, JSON bodies and expected responses](../postman/Phase-3.md). Use the disposable replica set described above. Running all four folders signs out the current client and creates three users and two organisations.
+
+| Module | Request | Behaviour |
+|---|---|---|
+| 3.1 Access control | Private GET and PATCH below | Missing session 401, customer or staff 403, unavailable or foreign record 404 |
+| 3.2 Private profile | GET /api/v1/organisations/me | Returns the signed-in administrator’s active organisation, including owner, status and timestamps |
+| 3.3 Edit profile | PATCH /api/v1/organisations/:id | Accepts a non-empty JSON subset of name, slug, address and description. Registration length and slug rules apply. Invalid changes return 400 and a taken slug returns 409 |
+| 3.4 Directory | GET /api/v1/organisations?q=clinic&page=1&limit=20 | Optional case-insensitive literal search of name or slug. Maximum 100 search characters, page 1–10,000, limit 1–50. Defaults are page 1 and limit 20 |
+| 3.4 Public profile | GET /api/v1/organisations/:id | Active profiles only. Malformed IDs return 400, missing or inactive records 404 |
+
+Owner queries match the session’s organisation ID and user ID against the active record. PATCH requires the same ID in the path, accepts JSON and checks supplied browser origins. Public profiles contain only id, name, slug and any address or description. Treat these fields as public information. Listings include data.pagination with page, limit and total. Name and ID determine the order.
+
+## Phase 4 staff management
+
+[Import the Postman collection](../postman/QueueLess-Phase-4.postman_collection.json) or follow the [six-part manual guide](../postman/Phase-4.md) for setup, JSON bodies and expected errors. Run all folders in order with cookies enabled against a disposable database. The collection creates records and switches accounts.
+
+Use `http://localhost:5000/api/v1` as the base URL. Send JSON on writes. Owner operations require the active organisation administrator’s login cookie.
+
+| Module | Request or check | Result |
+|---|---|---|
+| 4.1 Invitation storage | Inspect the 4.2 response and run the model tests | 64 hexadecimal characters, 24-hour validity, SHA-256 digest stored, one pending invitation per organisation and address |
+| 4.2 Issue | POST /invitations with `{"email":"sam.staff@example.org"}` | 201 with `data.token` and `data.invitation.id`. A duplicate returns 409. |
+| 4.3 Preview | POST /invitations/validate with `{"token":"{{inviteToken}}"}` | 200 with organisation name and expiry. Unusable well-formed tokens return 410. |
+| 4.4 Accept | POST /invitations/accept with token, name and password | 201 creates the staff account. Sign in separately through /auth/login. |
+| 4.5 Manage | GET /staff, GET /invitations, PATCH /invitations/:id/revoke with `{}` | 200 for owner lists and successful revocation. Lists support page and limit (default 20, maximum 50). |
+| 4.6 Permissions | Repeat owner requests under different sessions | 401 signed out, 403 staff or customer, 404 for another owner’s invitation ID |
+
+**Handle the token privately.** Anyone with the token can accept the invitation. The owner receives it only at creation and must verify the recipient and deliver it securely. There is no email delivery or mailbox verification. Keep secrets out of URLs, screenshots and shared logs. Revoke and replace a lost token.
+
+Acceptance needs transaction support from the [local replica set](#register-an-organisation-and-its-administrator). The server derives email, role and organisation and commits the claim and account together. Staff access requires an active organisation. Creation, preview and acceptance share 60 requests per IP per 15 minutes.
+
+## Phase 5 queue management
+
+Use the [Phase 5 Postman collection](../postman/QueueLess-Phase-5.postman_collection.json) or the [manual test guide](../postman/Phase-5.md). All routes below use the `/api/v1` prefix and require the session of an active organisation’s owner.
+
+| Request | Input and result |
+|---|---|
+| POST /queues | Send name, prefix and optional description. Returns 201 with an active queue and a token counter of 1. |
+| GET /queues | Query page and limit to list the organisation’s queues, newest first. Returns 200. |
+| GET /queues/:id | Returns 200 with the requested queue in the owner’s organisation. |
+| PATCH /queues/:id | Send at least one of name, description and prefix. Returns 200. |
+| PATCH /queues/:id/status | Send `{"status":"paused"}` or `{"status":"active"}`. Returns 200. |
+
+Prefix values are normalised to one to five uppercase ASCII letters and are unique per organisation. Duplicate prefixes return 409. Queue details and status use separate update routes. Inactive queues cannot be paused or resumed. Signed-out requests receive 401, staff and customers receive 403, and foreign queue IDs return 404. Customer discovery and token issuance are documented below. See Phase 7 for staff assignments.
+
+## Phase 6 customer queue operations
+
+Use the [Phase 6 Postman collection](../postman/QueueLess-Phase-6.postman_collection.json) or the [manual test guide](../postman/Phase-6.md). Paths use the `/api/v1` prefix. Join, detail, cancellation and history require a customer session.
+
+| Request | Result |
+|---|---|
+| GET /queues/public | Public discovery of active queues in active organisations. Supports organisation ID, page and limit. |
+| POST /queues/:id/join | Send `{}`. Returns 201 with the waiting entry and token. |
+| GET /entries/:id | Returns the customer's entry, waiting position and token currently being served if one exists. |
+| PATCH /entries/:id/cancel | Send `{}`. Cancels the signed-in customer's waiting entry. |
+| GET /entries/my | Lists the customer's queue history, newest first. Supports page and limit. |
+
+Joining requires a replica set or sharded cluster. The counter increment and entry insert commit together. MongoDB enforces unique token numbers per queue and one waiting or called entry per customer per queue. Rejected duplicates return 409 and leave the counter unchanged. The ticket retains its original prefix. Foreign entry IDs receive 404. A repeated cancellation returns 409.
+
+Waiting position is one-based and derived from earlier waiting entries. It is null for any non-waiting status. Staff service actions and audit events are documented below. Position is read on request. The Socket.IO integration below provides live notifications.
+
+## Phase 7 staff queue operations
+
+Use the [Phase 7 Postman collection](../postman/QueueLess-Phase-7.postman_collection.json) or the [manual walkthrough](../postman/Phase-7.md). Paths use the `/api/v1` prefix. Owners assign active staff from their own organisation. Staff can operate only their assigned queues.
+
+| Request | Access and result |
+|---|---|
+| PATCH /queues/:id/staff | Owner sends `{"staffIds":["<staff ID>"]}` to replace the assignment list. Send an empty array to clear it. |
+| GET /queues/assigned | Staff lists assigned queues. |
+| GET /queues/:id/entries | Assigned staff lists waiting entries in ascending token order. Supports pagination and status filtering. |
+| POST /queues/:id/call-next | Assigned staff sends `{}` to call the earliest waiting ticket on an active queue. Returns a null entry if nobody is waiting and nobody is called. |
+| PATCH /entries/:id/complete or /skip | Assigned staff sends `{}` to finish a called ticket. |
+| GET /queues/:id/statistics | Assigned staff or owner reads lifetime status counts and the current ticket label. |
+| GET /queues/:id/events | Assigned staff or owner reads paginated call, completion and skip events with their actor IDs and timestamps. |
+
+A queue can serve one called ticket at a time. Pausing stops new calls and allows completion or skip of the current ticket. Invalid transitions and duplicate calls receive 409. A foreign or unassigned resource receives 404. Ticket changes and audit events commit together, so staff mutations require a replica set or sharded cluster. A stopped or unconfigured replica set prevents the full integration suite from running. Phase 8 adds live broadcasts for these writes.
+
+The called-ticket constraint is installed at startup. If an existing database contains manually seeded data with multiple called tickets per queue, reconcile those records before migrating.
+
+## Phase 8 Socket.IO integration
+
+Use the [manual live-event walkthrough](../postman/Phase-8.md), [HTTP trigger collection](../postman/QueueLess-Phase-8.postman_collection.json) and [terminal listener](../backend/scripts/watch-live.js). Socket.IO shares the Express HTTP listener on `/api/v1/socket.io`. Browser clients use `withCredentials: true` and the configured `CLIENT_ORIGIN`. The existing login cookie authenticates the socket. Use the same hostname locally for HTTP and Socket.IO.
+
+| Socket event | Payload or delivery |
+|---|---|
+| queue:subscribe and queue:unsubscribe | `{"queueId":"<queue ID>"}`. Access requires queue ownership, a staff assignment or a customer's waiting or called ticket. |
+| organisation:subscribe and organisation:unsubscribe | `{"organisationId":"<organisation ID>"}`. Active owners and staff can subscribe to their own organisation. Staff receive updates only for assigned queues. |
+| subscription:result | Reports subscription success or rejection when the client sends the event without an acknowledgement callback. |
+| queue:updated | Queue ID, organisation ID, status and reason. Emitted after successful writes. |
+| customer:position | The signed-in customer's entry ID, ticket, status, position and currently serving label. |
+
+On reconnect, resubscribe and refresh the relevant REST view. Socket messages are best effort, with an in-memory adapter for a single backend instance. The reverse proxy must forward requests and WebSocket upgrades for `/api/v1/socket.io`. [Socket.IO client path options](https://socket.io/docs/v4/client-options/#path)
