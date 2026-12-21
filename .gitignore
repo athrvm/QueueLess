@@ -31,3 +31,8 @@ Thumbs.db
 # Local AI tool configuration
 .codex/
 .agents/
+
+# Editable Word reports stay local. Publish PDFs only.
+*.[dD][oO][cC]
+*.[dD][oO][cC][xX]
+*.[dD][oO][cC][mM]

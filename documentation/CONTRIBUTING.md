@@ -49,10 +49,10 @@ Use `type(scope): summary` or `type: summary` when the change spans the project.
 Keep each commit coherent. Include supporting tests with the change when they are needed to keep the commit verifiable. Stage intended paths explicitly. For example, a documentation-only change can be reviewed as follows.
 
 ```sh
-git add README.md CONTRIBUTING.md DEVELOPMENT.md QueueLess-Technical-Report.docx
+git add README.md documentation/CONTRIBUTING.md documentation/DEVELOPMENT.md documentation/reports/*.pdf
 git diff --cached --stat
 git diff --cached --check
-git diff --cached -- README.md CONTRIBUTING.md DEVELOPMENT.md
+git diff --cached -- README.md documentation/CONTRIBUTING.md documentation/DEVELOPMENT.md
 git commit -m "docs: document Git and GitHub conventions"
 ```
 
@@ -172,6 +172,6 @@ The initial `main` commit contains only repository setup. Publish the applicatio
 1. `feat(backend): implement authentication and multi-tenant organisation management` for backend source, manifests and sanitised configuration.
 2. `test(backend): add authentication and organisation isolation tests` for backend tests.
 3. `test(api): add Postman collection for organisation management` for the collection and request guide.
-4. `docs: document backend architecture, API usage and development progress` for the project guides, log and Word report.
+4. `docs: document backend architecture, API usage and development progress` for the project guides, log and PDF reports.
 
 After checking the first submission, run `git diff --stat main...backend` and `git push -u origin backend`. Open the initial `backend` → `main` PR with the title `feat(backend): implement authentication and multi-tenant organisation management`. Use the review and synchronisation steps above. A local merge into `main` before opening that PR can leave no changes to review.
